@@ -13,6 +13,12 @@ import { parsePuzzle81 } from '../engine/board';
 import type { VerifiedExampleData } from '../engine/types';
 import { SudokuBoard } from './SudokuBoard';
 
+interface DisplayPhase {
+  title: string;
+  description: string;
+  highlightLevel: 0 | 1 | 2 | 3 | 4;
+}
+
 interface AnimatedWalkthroughProps {
   example: VerifiedExampleData;
   legend: LegendItem[];
@@ -32,8 +38,21 @@ export function AnimatedWalkthrough({
   const [copied, setCopied] = useState(false);
 
   const step = example.triggerStep;
-  const phases = step.phases;
-  const current = phases[Math.min(phaseIdx, phases.length - 1)];
+  const priorNote =
+    example.priorStepsCount > 0
+      ? `已完成前置 ${example.priorStepsCount} 步推演，目前`
+      : '目前';
+  const goalHint =
+    step.placements.length > 0
+      ? '能確定的關鍵填數位置'
+      : '關鍵結構與可剔除的候選數';
+  const observePhase: DisplayPhase = {
+    title: '全盤自由觀察（無標記提示）',
+    description: `${priorNote}盤面尚未加上任何框選或連線。請先自行掃描整個盤面與候選數，試著找出「${title}」${goalHint}；準備好後再按「下一步」或「自動播放」核對分步圖解。`,
+    highlightLevel: 0,
+  };
+  const displayPhases: DisplayPhase[] = [observePhase, ...step.phases];
+  const current = displayPhases[Math.min(phaseIdx, displayPhases.length - 1)];
   const givenBoard = parsePuzzle81(example.puzzle81) ?? step.board;
 
   useEffect(() => {
@@ -45,7 +64,7 @@ export function AnimatedWalkthrough({
     if (!playing) return;
     const timer = window.setInterval(() => {
       setPhaseIdx((prev) => {
-        if (prev >= phases.length - 1) {
+        if (prev >= displayPhases.length - 1) {
           setPlaying(false);
           return prev;
         }
@@ -53,7 +72,7 @@ export function AnimatedWalkthrough({
       });
     }, speedMs);
     return () => window.clearInterval(timer);
-  }, [playing, speedMs, phases.length]);
+  }, [playing, speedMs, displayPhases.length]);
 
   const handleCopy81 = async () => {
     try {
@@ -86,23 +105,26 @@ export function AnimatedWalkthrough({
             <span className="badge">前置 {example.priorStepsCount} 步</span>
           </div>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-            {step.summary}
+            {phaseIdx === 0
+              ? `請先自由觀察盤面，試著自行找出「${title}」的突破點（進入步驟 1 後顯示本步摘要）`
+              : step.summary}
           </p>
         </div>
 
-        {/* 4 階段切換按鈕 */}
+        {/* 步驟 0～4 階段切換按鈕 */}
         <div className="phase-dots" role="group" aria-label="圖解步驟切換">
-          {phases.map((p, idx) => (
+          {displayPhases.map((p, idx) => (
             <button
               key={idx}
               type="button"
               className={`phase-btn ${idx === phaseIdx ? 'active' : ''}`}
+              aria-current={idx === phaseIdx ? 'step' : undefined}
               onClick={() => {
                 setPlaying(false);
                 setPhaseIdx(idx);
               }}
             >
-              步驟 {idx + 1}
+              步驟 {idx}
               <span className="visually-hidden">：{p.title}</span>
             </button>
           ))}
@@ -111,7 +133,7 @@ export function AnimatedWalkthrough({
         {/* 當前步驟說明卡 */}
         <div className="phase-card" aria-live="polite">
           <h3 className="phase-title">
-            {phaseIdx + 1}. {current.title}
+            {phaseIdx}. {current.title}
           </h3>
           <p className="phase-desc">{current.description}</p>
         </div>
@@ -137,22 +159,22 @@ export function AnimatedWalkthrough({
               if (playing) {
                 setPlaying(false);
               } else {
-                if (phaseIdx >= phases.length - 1) setPhaseIdx(0);
+                if (phaseIdx >= displayPhases.length - 1) setPhaseIdx(0);
                 setPlaying(true);
               }
             }}
           >
             {playing ? <Pause size={15} /> : <Play size={15} />}
-            {playing ? '暫停' : phaseIdx >= phases.length - 1 ? '重播動畫' : '自動播放'}
+            {playing ? '暫停' : phaseIdx >= displayPhases.length - 1 ? '重播動畫' : '自動播放'}
           </button>
 
           <button
             type="button"
             className="btn btn-sm"
-            disabled={phaseIdx >= phases.length - 1}
+            disabled={phaseIdx >= displayPhases.length - 1}
             onClick={() => {
               setPlaying(false);
-              setPhaseIdx((i) => Math.min(phases.length - 1, i + 1));
+              setPhaseIdx((i) => Math.min(displayPhases.length - 1, i + 1));
             }}
           >
             下一步 <ChevronRight size={16} />
@@ -165,7 +187,7 @@ export function AnimatedWalkthrough({
               setPlaying(false);
               setPhaseIdx(0);
             }}
-            title="重置到步驟 1"
+            title="重置到步驟 0"
           >
             <RotateCcw size={14} /> 重置
           </button>

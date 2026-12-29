@@ -7,7 +7,7 @@ interface SudokuBoardProps {
   givenBoard?: number[];
   candidates?: number[];
   step?: SolveStep;
-  phaseLevel?: 1 | 2 | 3 | 4;
+  phaseLevel?: 0 | 1 | 2 | 3 | 4;
   showCandidates?: boolean;
   interactive?: boolean;
   selectedCell?: number | null;
@@ -135,7 +135,9 @@ export function SudokuBoard({
         })}
       </div>
 
-      {step && <TechniqueOverlay step={step} phaseLevel={phaseLevel} />}
+      {step && phaseLevel > 0 && (
+        <TechniqueOverlay step={step} phaseLevel={phaseLevel as 1 | 2 | 3 | 4} />
+      )}
     </div>
   );
 }

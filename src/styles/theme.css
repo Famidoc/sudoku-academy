@@ -935,12 +935,12 @@ select {
 
 .phase-dots {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 0.4rem;
 }
 
 .phase-btn {
-  padding: 0.4rem 0.35rem;
+  padding: 0.4rem 0.25rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-page);
@@ -948,6 +948,7 @@ select {
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .phase-btn.active {

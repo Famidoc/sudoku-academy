@@ -35,7 +35,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           <Gamepad2 size={17} /> 二、雙模式工作台操作指南
         </h2>
         <ul className="guide-list">
-          <li><strong>模式 A：分步動態圖解</strong> — 將每個技巧拆解為 4 個視覺步驟，步驟 1 即先亮起關鍵區域、樞紐格、起點或矩形框，步驟 2 展開連線與關係，步驟 3 標示刪除／填入，步驟 4 呈現套用後成果；可切換自動播放與速度。</li>
+          <li><strong>模式 A：分步動態圖解</strong> — 從無標記的「<strong>步驟 0：全盤觀察</strong>」開始，讓您先自行掃描盤面尋找突破點；再循序展開步驟 1～4（步驟 1 亮起關鍵區域／樞紐格／起點或矩形框，步驟 2 展開連線與關係，步驟 3 標示刪除／填入，步驟 4 呈現套用後成果），可切換自動播放與速度。</li>
           <li><strong>模式 B：親自互動練習</strong> — 可自由選擇「<strong>從關鍵卡關盤面挑戰</strong>」（專練本技巧）或「<strong>從 81 碼開局完整挑戰</strong>」。點擊「<strong>給一步提示</strong>」可循序取得 3 層提示，「<strong>檢查本技巧突破</strong>」會即時驗證您的填數或刪減。</li>
           <li><strong>鍵盤快捷鍵</strong>：<code>↑↓←→</code> 移動格位、<code>1–9</code> 填寫／切換候選數、<code>N</code> 切換「填數／候選數筆記」模式、<code>Backspace</code> 清除。</li>
         </ul>
