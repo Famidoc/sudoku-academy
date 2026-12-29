@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cloud, Menu, Moon, QrCode, Sun } from 'lucide-react';
+import { Cloud, HelpCircle, Menu, Moon, QrCode, Sun } from 'lucide-react';
 import { APP_ATTRIBUTION, APP_TITLE } from './config/cloud';
 import { TECHNIQUE_DOCS, TECHNIQUE_DOC_MAP } from './data/techniques';
 import { BUILT_IN_PUZZLES } from './data/verifiedPuzzles';
@@ -21,6 +21,7 @@ import { TechniquePage } from './components/TechniquePage';
 import { AddPuzzleModal } from './components/AddPuzzleModal';
 import { CloudSyncModal } from './components/CloudSyncModal';
 import { ShareQrModal } from './components/ShareQrModal';
+import { HelpModal } from './components/HelpModal';
 
 function getInitialTechniqueId(): TechniqueId {
   const hash = window.location.hash.replace(/^#/, '') as TechniqueId;
@@ -43,6 +44,7 @@ export function App() {
     loadLocalCustomPuzzles()
   );
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
@@ -227,6 +229,16 @@ export function App() {
           <button
             type="button"
             className="btn btn-sm"
+            onClick={() => setHelpModalOpen(true)}
+            title="使用說明與操作指南"
+          >
+            <HelpCircle size={16} />
+            <span className="btn-label-desktop">使用說明</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-sm"
             onClick={() => setCloudModalOpen(true)}
             title="雲端同步與題庫備份"
           >
@@ -310,6 +322,8 @@ export function App() {
       />
 
       <ShareQrModal open={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+
+      <HelpModal open={helpModalOpen} onClose={() => setHelpModalOpen(false)} />
     </div>
   );
 }
