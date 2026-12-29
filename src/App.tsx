@@ -11,10 +11,14 @@ import {
   getAdminPin,
   getGasUrl,
   loadLocalCustomPuzzles,
+  loadLocalPuzzleLinks,
   loadMastered,
   mergePuzzles,
   saveLocalCustomPuzzles,
+  saveLocalPuzzleLinks,
   saveMastered,
+  setAdminPin,
+  setCloudPuzzleLink,
 } from './services/storage';
 import { Sidebar } from './components/Sidebar';
 import { TechniquePage } from './components/TechniquePage';
@@ -29,6 +33,14 @@ function getInitialTechniqueId(): TechniqueId {
   return 'full-house';
 }
 
+function getInitialPuzzleId(): string {
+  try {
+    return new URLSearchParams(window.location.search).get('puzzle') || '';
+  } catch {
+    return '';
+  }
+}
+
 function getEffectiveTheme(): 'light' | 'dark' {
   const stored = localStorage.getItem('sudoku-academy-theme');
   if (stored === 'light' || stored === 'dark') return stored;
@@ -37,11 +49,15 @@ function getEffectiveTheme(): 'light' | 'dark' {
 
 export function App() {
   const [activeId, setActiveId] = useState<TechniqueId>(getInitialTechniqueId);
+  const [requestedPuzzleId, setRequestedPuzzleId] = useState<string>(getInitialPuzzleId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => getEffectiveTheme());
   const [mastered, setMastered] = useState<Set<TechniqueId>>(() => loadMastered());
   const [customPuzzles, setCustomPuzzles] = useState<CustomPuzzleItem[]>(() =>
     loadLocalCustomPuzzles()
+  );
+  const [puzzleLinks, setPuzzleLinks] = useState<Record<string, string>>(() =>
+    loadLocalPuzzleLinks()
   );
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
@@ -50,14 +66,26 @@ export function App() {
 
   const activeDoc = TECHNIQUE_DOC_MAP[activeId] ?? TECHNIQUE_DOCS[0];
 
-  // Sync URL hash for bookmarking / sharing individual technique pages
+  const handleSelectTechnique = useCallback((id: TechniqueId) => {
+    setRequestedPuzzleId('');
+    setActiveId(id);
+    window.history.replaceState(null, '', `${window.location.pathname}#${id}`);
+  }, []);
+
+  // Sync URL hash on initial mount only if no ?puzzle= deep link is present
   useEffect(() => {
-    window.history.replaceState(null, '', `#${activeId}`);
+    if (!window.location.hash) {
+      const search = window.location.search || '';
+      window.history.replaceState(null, '', `${window.location.pathname}${search}#${activeId}`);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeId]);
 
   useEffect(() => {
-    const onHash = () => setActiveId(getInitialTechniqueId());
+    const onHash = () => {
+      setActiveId(getInitialTechniqueId());
+      setRequestedPuzzleId(getInitialPuzzleId());
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -104,12 +132,28 @@ export function App() {
     if (!res.ok || !res.items) {
       return { ok: false, message: res.message || '同步失敗' };
     }
+    const localOnlyIds = new Set(
+      loadLocalCustomPuzzles()
+        .filter((p) => p.source === 'local')
+        .map((p) => p.id)
+    );
     setCustomPuzzles((prev) => {
       const localOnly = prev.filter((p) => p.source === 'local');
+      localOnly.forEach((p) => localOnlyIds.add(p.id));
       const merged = mergePuzzles(localOnly, res.items!);
       saveLocalCustomPuzzles(merged);
       return merged;
     });
+    if (res.links) {
+      setPuzzleLinks((prev) => {
+        const next: Record<string, string> = { ...res.links! };
+        for (const id of localOnlyIds) {
+          if (prev[id] && !next[id]) next[id] = prev[id];
+        }
+        saveLocalPuzzleLinks(next);
+        return next;
+      });
+    }
     return { ok: true, message: `已從雲端同步 ${res.items.length} 筆自訂題例！` };
   }, []);
 
@@ -172,6 +216,42 @@ export function App() {
       saveLocalCustomPuzzles(next);
       return next;
     });
+    setPuzzleLinks((prev) => {
+      if (!(item.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      saveLocalPuzzleLinks(next);
+      return next;
+    });
+  };
+
+  const handleSavePuzzleLink = async (
+    puzzleId: string,
+    sudokuUrl: string,
+    isLocalOnly: boolean,
+    pinOverride?: string
+  ) => {
+    if (!isLocalOnly) {
+      const pin = pinOverride?.trim() || getAdminPin();
+      if (!pin) {
+        return { ok: false, message: '請先輸入版主管理口令。' };
+      }
+      const res = await setCloudPuzzleLink(puzzleId, sudokuUrl, pin);
+      if (!res.ok) {
+        return { ok: false, message: res.message || '雲端儲存連結失敗。' };
+      }
+      if (pinOverride?.trim()) {
+        setAdminPin(pin);
+      }
+    }
+    setPuzzleLinks((prev) => {
+      const next = { ...prev };
+      if (sudokuUrl) next[puzzleId] = sudokuUrl;
+      else delete next[puzzleId];
+      saveLocalPuzzleLinks(next);
+      return next;
+    });
+    return { ok: true };
   };
 
   const handleImportJson = (items: CustomPuzzleItem[]) => {
@@ -271,7 +351,7 @@ export function App() {
       <div className="layout">
         <Sidebar
           activeId={activeId}
-          onSelect={setActiveId}
+          onSelect={handleSelectTechnique}
           mastered={mastered}
           puzzleCounts={puzzleCounts}
           open={sidebarOpen}
@@ -283,11 +363,15 @@ export function App() {
             key={activeDoc.id}
             doc={activeDoc}
             customPuzzles={activeCustomPuzzles}
+            puzzleLinks={puzzleLinks}
+            initialPuzzleId={requestedPuzzleId}
             mastered={mastered.has(activeDoc.id)}
             onToggleMastered={handleToggleMastered}
-            onSelectTechnique={setActiveId}
+            onSelectTechnique={handleSelectTechnique}
             onOpenAddModal={() => setAddModalOpen(true)}
             onDeleteCustom={handleDeleteCustom}
+            onSavePuzzleLink={handleSavePuzzleLink}
+            onOpenCloudModal={() => setCloudModalOpen(true)}
           />
         </main>
       </div>
@@ -305,7 +389,7 @@ export function App() {
         techniqueId={activeId}
         onSave={handleSaveCustom}
         onSwitchTechnique={(id) => {
-          setActiveId(id);
+          handleSelectTechnique(id);
         }}
         onNeedPinConfig={() => {
           setAddModalOpen(false);

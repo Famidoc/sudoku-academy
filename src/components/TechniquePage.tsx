@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Circle,
   Cloud,
   Compass,
+  Copy,
+  ExternalLink,
   Gamepad2,
   HardDrive,
+  Link2,
   ListChecks,
   PlayCircle,
   Plus,
@@ -20,25 +24,39 @@ import type { CustomPuzzleItem, TechniqueId } from '../engine/types';
 import { BUILT_IN_PUZZLES } from '../data/verifiedPuzzles';
 import { AnimatedWalkthrough } from './AnimatedWalkthrough';
 import { InteractivePractice } from './InteractivePractice';
+import { SudokuLinkModal } from './SudokuLinkModal';
 
 interface TechniquePageProps {
   doc: TechniqueDoc;
   customPuzzles: CustomPuzzleItem[];
+  puzzleLinks: Record<string, string>;
+  initialPuzzleId?: string;
   mastered: boolean;
   onToggleMastered: (id: TechniqueId) => void;
   onSelectTechnique: (id: TechniqueId) => void;
   onOpenAddModal: () => void;
   onDeleteCustom: (item: CustomPuzzleItem) => void;
+  onSavePuzzleLink: (
+    puzzleId: string,
+    sudokuUrl: string,
+    isLocalOnly: boolean,
+    pinOverride?: string
+  ) => Promise<{ ok: boolean; message?: string }>;
+  onOpenCloudModal: () => void;
 }
 
 export function TechniquePage({
   doc,
   customPuzzles,
+  puzzleLinks,
+  initialPuzzleId,
   mastered,
   onToggleMastered,
   onSelectTechnique,
   onOpenAddModal,
   onDeleteCustom,
+  onSavePuzzleLink,
+  onOpenCloudModal,
 }: TechniquePageProps) {
   const category = TECHNIQUE_CATEGORIES.find((c) => c.id === doc.categoryId)!;
   const builtIns = BUILT_IN_PUZZLES[doc.id] ?? [];
@@ -65,11 +83,44 @@ export function TechniquePage({
     [builtIns, customPuzzles]
   );
 
-  const [selectedPuzzleId, setSelectedPuzzleId] = useState<string>(allPuzzles[0]?.id ?? '');
+  const [selectedPuzzleId, setSelectedPuzzleId] = useState<string>(
+    initialPuzzleId || allPuzzles[0]?.id || ''
+  );
   const [mode, setMode] = useState<'walkthrough' | 'practice'>('walkthrough');
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [copiedDeepLink, setCopiedDeepLink] = useState(false);
+
+  useEffect(() => {
+    if (initialPuzzleId) {
+      setSelectedPuzzleId(initialPuzzleId);
+    }
+  }, [initialPuzzleId]);
 
   const activePuzzle =
     allPuzzles.find((p) => p.id === selectedPuzzleId) ?? allPuzzles[0];
+
+  const activeSudokuUrl = activePuzzle ? puzzleLinks[activePuzzle.id] || '' : '';
+
+  const handleSelectPuzzle = (puzzleId: string) => {
+    setSelectedPuzzleId(puzzleId);
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}?puzzle=${encodeURIComponent(puzzleId)}#${doc.id}`
+    );
+  };
+
+  const handleCopyDeepLink = async () => {
+    if (!activePuzzle) return;
+    const url = `${window.location.origin}${window.location.pathname}?puzzle=${encodeURIComponent(activePuzzle.id)}#${doc.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedDeepLink(true);
+      setTimeout(() => setCopiedDeepLink(false), 1800);
+    } catch {
+      // fallback ignore
+    }
+  };
 
   const verification = useMemo(() => {
     if (!activePuzzle) return null;
@@ -162,7 +213,7 @@ export function TechniquePage({
                 key={p.id}
                 type="button"
                 className={`pill-btn ${activePuzzle?.id === p.id ? 'active' : ''}`}
-                onClick={() => setSelectedPuzzleId(p.id)}
+                onClick={() => handleSelectPuzzle(p.id)}
               >
                 {p.source === 'cloud' && <Cloud size={12} />}
                 {p.source === 'local' && <HardDrive size={12} />}
@@ -188,6 +239,40 @@ export function TechniquePage({
             </button>
           </div>
         </div>
+
+        {/* 跨站串連工具列（與數獨共享平台雙向連結） */}
+        {activePuzzle && (
+          <div className="cross-app-bar" role="group" aria-label="與數獨共享平台雙向串連">
+            {activeSudokuUrl && (
+              <a
+                href={activeSudokuUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm btn-sudoku-link"
+              >
+                <ExternalLink size={14} /> 前往數獨平台挑戰此題
+              </a>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleCopyDeepLink}
+              title="複製連往此題的專屬教學連結，可貼到數獨共享平台"
+            >
+              {copiedDeepLink ? <Check size={14} /> : <Copy size={14} />}
+              {copiedDeepLink ? '已複製本題連結' : '複製本題教學連結'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setLinkModalOpen(true)}
+              title="版主可設定或編輯連往數獨共享平台該題的網址"
+            >
+              <Link2 size={14} />
+              {activeSudokuUrl ? '編輯平台連結' : '設定數獨平台連結'}
+            </button>
+          </div>
+        )}
 
         {/* 雙模式切換（符合 WCAG tabs 規範） */}
         <div
@@ -276,6 +361,25 @@ export function TechniquePage({
           </button>
         )}
       </nav>
+
+      {activePuzzle && (
+        <SudokuLinkModal
+          open={linkModalOpen}
+          onClose={() => setLinkModalOpen(false)}
+          puzzleId={activePuzzle.id}
+          puzzleTitle={activePuzzle.title}
+          techniqueName={doc.nameZh}
+          currentUrl={activeSudokuUrl}
+          isLocalOnlyPuzzle={activePuzzle.source === 'local'}
+          onSaveLink={(id, url, pin) =>
+            onSavePuzzleLink(id, url, activePuzzle.source === 'local', pin)
+          }
+          onNeedCloudConfig={() => {
+            setLinkModalOpen(false);
+            onOpenCloudModal();
+          }}
+        />
+      )}
     </article>
   );
 }

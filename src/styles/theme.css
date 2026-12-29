@@ -715,6 +715,33 @@ select {
   font-weight: 600;
 }
 
+/* ===== 跨站雙向串連工具列 ===== */
+.cross-app-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.btn-sudoku-link {
+  background: var(--accent-amber-soft);
+  border-color: color-mix(in srgb, var(--accent-amber) 50%, var(--border));
+  color: var(--accent-amber);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-sudoku-link:hover {
+  background: var(--accent-amber);
+  border-color: var(--accent-amber);
+  color: #fffdf8;
+}
+
 /* ===== Accessible Mode Tabs (WCAG 1.4.1 non-color indicator) ===== */
 .mode-tablist {
   display: flex;

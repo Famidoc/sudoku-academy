@@ -60,6 +60,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           <li><strong>公開讀取＋管理口令寫入</strong>：任何人開啟網址皆可瀏覽所有內建與雲端題庫；只有在第一次於新裝置「新增／刪除雲端題例」時，需到右上角「<strong>雲端同步</strong>」輸入管理口令（驗證成功後即記於該裝置，免重複輸入）。</li>
           <li>「雲端同步」視窗亦提供 <strong>JSON 匯出／匯入</strong>，方便離線備份自訂題庫。</li>
           <li><strong>安裝到手機</strong>：點擊頂部「<strong>QR 分享</strong>」，用手機掃描 QR Code 開啟正式 HTTPS 網址後，在瀏覽器選單點「<strong>加入主畫面</strong>」或「<strong>安裝應用程式</strong>」，即可像原生 App 一樣離線瀏覽與跨裝置同步！</li>
+          <li><strong>與數獨共享平台雙向串連</strong>：每道內建／自訂例題上方皆可「<strong>複製本題教學連結</strong>」（貼到數獨共享平台該題）；版主亦可點擊「<strong>設定數獨平台連結</strong>」輸入管理口令同步至雲端，讓所有學習者直接從圖解跳轉去挑戰！</li>
         </ul>
       </div>
     </NativeDialog>

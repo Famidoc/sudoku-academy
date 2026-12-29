@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sudoku-academy-v3';
+const CACHE_NAME = 'sudoku-academy-v4';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

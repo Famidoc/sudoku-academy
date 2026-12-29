@@ -17,12 +17,16 @@ const HEADERS = [
   'updatedAt',
 ];
 
+const LINKS_SHEET_NAME = 'PuzzleLinks';
+const LINKS_HEADERS = ['puzzleId', 'sudokuUrl', 'updatedAt'];
+
 const PIN_SALT = 'sudoku-academy-v1:';
 const DEFAULT_PIN_HASH = '78d798a29aa2b390cc3a5df21120a271249052c65936a8ab1fff7b6344ef5525';
 
 const MAX_POST_BYTES = 8000;
 const MAX_TITLE_LEN = 80;
 const MAX_NOTES_LEN = 400;
+const MAX_URL_LEN = 500;
 
 function jsonOutput_(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload))
@@ -91,22 +95,87 @@ function isValid81_(str) {
   return /^[0-9]{81}$/.test(String(str || ''));
 }
 
+function isValidHttpUrl_(str) {
+  const val = String(str || '');
+  if (!val) return true;
+  if (val.length > MAX_URL_LEN) return false;
+  return /^https?:\/\/[^\s<>"'`]+$/i.test(val);
+}
+
+function getOrCreateLinksSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(LINKS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(LINKS_SHEET_NAME);
+    sheet.appendRow(LINKS_HEADERS);
+    sheet.setFrozenRows(1);
+    const headerRange = sheet.getRange(1, 1, 1, LINKS_HEADERS.length);
+    headerRange.setFontWeight('bold').setBackground('#e2eff3');
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(LINKS_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readLinksMap_() {
+  const map = {};
+  const sheet = getOrCreateLinksSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return map;
+  const values = sheet.getRange(2, 1, lastRow - 1, LINKS_HEADERS.length).getValues();
+  for (let i = 0; i < values.length; i++) {
+    const puzzleId = String(values[i][0] || '').trim();
+    const sudokuUrl = String(values[i][1] || '').trim();
+    if (puzzleId && sudokuUrl && isValidHttpUrl_(sudokuUrl)) {
+      map[puzzleId] = sudokuUrl;
+    }
+  }
+  return map;
+}
+
+function upsertLink_(puzzleId, sudokuUrl) {
+  const sheet = getOrCreateLinksSheet_();
+  const lastRow = sheet.getLastRow();
+  let foundRow = -1;
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === puzzleId) {
+        foundRow = i + 2;
+        break;
+      }
+    }
+  }
+  if (!sudokuUrl) {
+    if (foundRow > 0) {
+      sheet.deleteRow(foundRow);
+    }
+    return;
+  }
+  const now = new Date().toISOString();
+  if (foundRow > 0) {
+    sheet.getRange(foundRow, 1, 1, LINKS_HEADERS.length).setValues([[puzzleId, sudokuUrl, now]]);
+  } else {
+    sheet.appendRow([puzzleId, sudokuUrl, now]);
+  }
+}
+
 function doGet() {
   try {
     const sheet = getOrCreateSheet_();
     const lastRow = sheet.getLastRow();
-    if (lastRow <= 1) {
-      return jsonOutput_({ ok: true, items: [] });
-    }
-    const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
     const items = [];
-    for (let i = 0; i < values.length; i++) {
-      const item = rowToItem_(values[i]);
-      if (item.id && isValid81_(item.puzzle81)) {
-        items.push(item);
+    if (lastRow > 1) {
+      const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+      for (let i = 0; i < values.length; i++) {
+        const item = rowToItem_(values[i]);
+        if (item.id && isValid81_(item.puzzle81)) {
+          items.push(item);
+        }
       }
     }
-    return jsonOutput_({ ok: true, items: items });
+    return jsonOutput_({ ok: true, items: items, links: readLinksMap_() });
   } catch (err) {
     return jsonOutput_({ ok: false, message: '讀取雲端題庫失敗：' + String(err) });
   }
@@ -202,6 +271,19 @@ function doPost(e) {
       return jsonOutput_({ ok: false, message: '找不到欲更新的題例。' });
     }
 
+    if (action === 'setLink') {
+      const puzzleId = cleanText_(body.puzzleId, 64);
+      const sudokuUrl = cleanText_(body.sudokuUrl, MAX_URL_LEN);
+      if (!puzzleId || !isValidHttpUrl_(sudokuUrl)) {
+        return jsonOutput_({
+          ok: false,
+          message: '題目編號無效或網址格式不正確（請使用 http:// 或 https:// 開頭）。',
+        });
+      }
+      upsertLink_(puzzleId, sudokuUrl);
+      return jsonOutput_({ ok: true, puzzleId: puzzleId, sudokuUrl: sudokuUrl });
+    }
+
     if (action === 'delete') {
       const id = cleanText_(body.id, 64);
       const lastRow = sheet.getLastRow();
@@ -212,6 +294,7 @@ function doPost(e) {
       for (let i = 0; i < ids.length; i++) {
         if (String(ids[i][0]) === id) {
           sheet.deleteRow(i + 2);
+          upsertLink_(id, '');
           return jsonOutput_({ ok: true, deletedId: id });
         }
       }
