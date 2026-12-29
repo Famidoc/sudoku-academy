@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#F8F4EC"/>
+  <rect x="32" y="32" width="448" height="448" rx="68" fill="#1F5C6E"/>
+  <rect x="86" y="86" width="340" height="340" rx="28" fill="#FFFDF8"/>
+  <g stroke="#CFC4B2" stroke-width="5">
+    <line x1="199" y1="86" x2="199" y2="426"/>
+    <line x1="313" y1="86" x2="313" y2="426"/>
+    <line x1="86" y1="199" x2="426" y2="199"/>
+    <line x1="86" y1="313" x2="426" y2="313"/>
+  </g>
+  <rect x="202" y="202" width="108" height="108" fill="#E3F0F3"/>
+  <path d="M142 142 C210 105, 305 105, 370 142" fill="none" stroke="#C87D1A" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 10"/>
+  <text x="142" y="166" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#26231E" text-anchor="middle">9</text>
+  <text x="256" y="280" font-family="Georgia, serif" font-size="76" font-weight="700" fill="#1F5C6E" text-anchor="middle">5</text>
+  <text x="370" y="166" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#C43E2E" text-anchor="middle">7</text>
+  <text x="142" y="394" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#2E7D52" text-anchor="middle">3</text>
+  <text x="370" y="394" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#26231E" text-anchor="middle">1</text>
+</svg>

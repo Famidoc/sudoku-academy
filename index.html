@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          var stored = localStorage.getItem('sudoku-academy-theme');
+          if (stored === 'light' || stored === 'dark') {
+            document.documentElement.dataset.theme = stored;
+            if (meta) meta.content = stored;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>數獨解題學院 — Sudoku Academy</title>
+    <meta name="description" content="從入門到大師級，收錄 7 大分類、27 種數獨邏輯解題技巧，提供動態 SVG 圖解、互動練習與嚴格驗證題庫。" />
+    <meta name="theme-color" content="#1F5C6E" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

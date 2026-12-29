@@ -1,0 +1,316 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Cloud, Menu, Moon, QrCode, Sun } from 'lucide-react';
+import { APP_ATTRIBUTION, APP_TITLE } from './config/cloud';
+import { TECHNIQUE_DOCS, TECHNIQUE_DOC_MAP } from './data/techniques';
+import { BUILT_IN_PUZZLES } from './data/verifiedPuzzles';
+import type { CustomPuzzleItem, TechniqueId } from './engine/types';
+import {
+  addCloudPuzzle,
+  deleteCloudPuzzle,
+  fetchCloudPuzzles,
+  getAdminPin,
+  getGasUrl,
+  loadLocalCustomPuzzles,
+  loadMastered,
+  mergePuzzles,
+  saveLocalCustomPuzzles,
+  saveMastered,
+} from './services/storage';
+import { Sidebar } from './components/Sidebar';
+import { TechniquePage } from './components/TechniquePage';
+import { AddPuzzleModal } from './components/AddPuzzleModal';
+import { CloudSyncModal } from './components/CloudSyncModal';
+import { ShareQrModal } from './components/ShareQrModal';
+
+function getInitialTechniqueId(): TechniqueId {
+  const hash = window.location.hash.replace(/^#/, '') as TechniqueId;
+  if (hash && TECHNIQUE_DOC_MAP[hash]) return hash;
+  return 'full-house';
+}
+
+function getEffectiveTheme(): 'light' | 'dark' {
+  const stored = localStorage.getItem('sudoku-academy-theme');
+  if (stored === 'light' || stored === 'dark') return stored;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function App() {
+  const [activeId, setActiveId] = useState<TechniqueId>(getInitialTechniqueId);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => getEffectiveTheme());
+  const [mastered, setMastered] = useState<Set<TechniqueId>>(() => loadMastered());
+  const [customPuzzles, setCustomPuzzles] = useState<CustomPuzzleItem[]>(() =>
+    loadLocalCustomPuzzles()
+  );
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+
+  const activeDoc = TECHNIQUE_DOC_MAP[activeId] ?? TECHNIQUE_DOCS[0];
+
+  // Sync URL hash for bookmarking / sharing individual technique pages
+  useEffect(() => {
+    window.history.replaceState(null, '', `#${activeId}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeId]);
+
+  useEffect(() => {
+    const onHash = () => setActiveId(getInitialTechniqueId());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Follow system theme changes when user hasn't pinned a theme
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => {
+      try {
+        if (!localStorage.getItem('sudoku-academy-theme')) {
+          setTheme(e.matches ? 'dark' : 'light');
+        }
+      } catch {
+        setTheme(e.matches ? 'dark' : 'light');
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const toggleTheme = () => {
+    const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    try {
+      if ((next === 'dark') === sysDark) {
+        localStorage.removeItem('sudoku-academy-theme');
+        if (meta) meta.setAttribute('content', 'light dark');
+      } else {
+        localStorage.setItem('sudoku-academy-theme', next);
+        if (meta) meta.setAttribute('content', next);
+      }
+    } catch {
+      if (meta) meta.setAttribute('content', next);
+    }
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+  };
+
+  const syncFromCloud = useCallback(async () => {
+    const url = getGasUrl();
+    if (!url) return { ok: false, message: '尚未設定 GAS 雲端網址。' };
+    const res = await fetchCloudPuzzles(url);
+    if (!res.ok || !res.items) {
+      return { ok: false, message: res.message || '同步失敗' };
+    }
+    setCustomPuzzles((prev) => {
+      const localOnly = prev.filter((p) => p.source === 'local');
+      const merged = mergePuzzles(localOnly, res.items!);
+      saveLocalCustomPuzzles(merged);
+      return merged;
+    });
+    return { ok: true, message: `已從雲端同步 ${res.items.length} 筆自訂題例！` };
+  }, []);
+
+  // Public read on initial mount when GAS URL is configured
+  useEffect(() => {
+    if (getGasUrl()) {
+      void syncFromCloud();
+    }
+  }, [syncFromCloud]);
+
+  const handleToggleMastered = (id: TechniqueId) => {
+    setMastered((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      saveMastered(next);
+      return next;
+    });
+  };
+
+  const handleSaveCustom = async (item: CustomPuzzleItem, toCloud: boolean) => {
+    if (toCloud) {
+      const { source: _s, ...payload } = item;
+      void _s;
+      const res = await addCloudPuzzle(payload, getAdminPin());
+      if (!res.ok) return { ok: false, message: res.message || '雲端寫入失敗' };
+      const savedItem: CustomPuzzleItem = { ...item, source: 'cloud' };
+      setCustomPuzzles((prev) => {
+        const next = [savedItem, ...prev.filter((p) => p.id !== savedItem.id)];
+        saveLocalCustomPuzzles(next);
+        return next;
+      });
+      return { ok: true };
+    }
+    const localItem: CustomPuzzleItem = { ...item, source: 'local' };
+    setCustomPuzzles((prev) => {
+      const next = [localItem, ...prev.filter((p) => p.id !== localItem.id)];
+      saveLocalCustomPuzzles(next);
+      return next;
+    });
+    return { ok: true };
+  };
+
+  const handleDeleteCustom = async (item: CustomPuzzleItem) => {
+    if (!window.confirm(`確定要刪除自訂題例「${item.title}」嗎？`)) return;
+    if (item.source === 'cloud') {
+      const pin = getAdminPin();
+      if (!pin) {
+        setCloudModalOpen(true);
+        return;
+      }
+      const res = await deleteCloudPuzzle(item.id, pin);
+      if (!res.ok) {
+        window.alert(res.message || '雲端刪除失敗，請確認管理口令是否正確。');
+        return;
+      }
+    }
+    setCustomPuzzles((prev) => {
+      const next = prev.filter((p) => p.id !== item.id);
+      saveLocalCustomPuzzles(next);
+      return next;
+    });
+  };
+
+  const handleImportJson = (items: CustomPuzzleItem[]) => {
+    setCustomPuzzles((prev) => {
+      const normalized: CustomPuzzleItem[] = items
+        .filter((it) => it && it.puzzle81 && it.techniqueId && TECHNIQUE_DOC_MAP[it.techniqueId])
+        .map((it) => ({
+          ...it,
+          id: it.id || `import-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          source: 'local',
+        }));
+      const merged = mergePuzzles(normalized, prev);
+      saveLocalCustomPuzzles(merged);
+      return merged;
+    });
+  };
+
+  const puzzleCounts = useMemo(() => {
+    const counts = {} as Record<TechniqueId, number>;
+    for (const doc of TECHNIQUE_DOCS) {
+      counts[doc.id] =
+        (BUILT_IN_PUZZLES[doc.id]?.length ?? 0) +
+        customPuzzles.filter((p) => p.techniqueId === doc.id).length;
+    }
+    return counts;
+  }, [customPuzzles]);
+
+  const activeCustomPuzzles = useMemo(
+    () => customPuzzles.filter((p) => p.techniqueId === activeId),
+    [customPuzzles, activeId]
+  );
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-left">
+          <button
+            type="button"
+            className="icon-btn mobile-menu-btn"
+            aria-label="開啟技巧目錄"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <Menu size={19} />
+          </button>
+          <div className="brand">
+            <img src="./icon.svg" alt="" className="brand-mark" />
+            <div>
+              <h1 className="brand-title">{APP_TITLE}</h1>
+              <p className="brand-sub">7 大分類 · 27 種大師級技巧 · 嚴格邏輯驗證</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setCloudModalOpen(true)}
+            title="雲端同步與題庫備份"
+          >
+            <Cloud size={16} />
+            <span className="btn-label-desktop">雲端同步</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setQrModalOpen(true)}
+            title="分享網址 QR Code"
+          >
+            <QrCode size={16} />
+            <span className="btn-label-desktop">QR 分享</span>
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn btn-sm"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? '切換為日間書房模式' : '切換為夜間書房模式'}
+            title={theme === 'dark' ? '日間書房模式' : '夜間書房模式'}
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+        </div>
+      </header>
+
+      <div className="layout">
+        <Sidebar
+          activeId={activeId}
+          onSelect={setActiveId}
+          mastered={mastered}
+          puzzleCounts={puzzleCounts}
+          open={sidebarOpen}
+          onCloseMobile={() => setSidebarOpen(false)}
+        />
+
+        <main className="main-content">
+          <TechniquePage
+            key={activeDoc.id}
+            doc={activeDoc}
+            customPuzzles={activeCustomPuzzles}
+            mastered={mastered.has(activeDoc.id)}
+            onToggleMastered={handleToggleMastered}
+            onSelectTechnique={setActiveId}
+            onOpenAddModal={() => setAddModalOpen(true)}
+            onDeleteCustom={handleDeleteCustom}
+          />
+        </main>
+      </div>
+
+      <footer className="app-footer">
+        <div>
+          <strong>數獨解題學院</strong> — 每道內建例題與新增題例皆通過唯一解與嚴格必要性邏輯驗證
+        </div>
+        <div style={{ marginTop: '0.2rem' }}>{APP_ATTRIBUTION}</div>
+      </footer>
+
+      <AddPuzzleModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        techniqueId={activeId}
+        onSave={handleSaveCustom}
+        onSwitchTechnique={(id) => {
+          setActiveId(id);
+        }}
+        onNeedPinConfig={() => {
+          setAddModalOpen(false);
+          setCloudModalOpen(true);
+        }}
+      />
+
+      <CloudSyncModal
+        open={cloudModalOpen}
+        onClose={() => setCloudModalOpen(false)}
+        customPuzzles={customPuzzles}
+        onSyncNow={syncFromCloud}
+        onImportJson={handleImportJson}
+      />
+
+      <ShareQrModal open={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+    </div>
+  );
+}
+export default App;
