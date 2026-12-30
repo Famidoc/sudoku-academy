@@ -208,20 +208,27 @@ export function TechniquePage({
       <section className="workbench-card" aria-label="動態圖解與互動例題工作台">
         <div className="puzzle-bar">
           <div className="puzzle-pills" role="group" aria-label="選擇例題">
-            {allPuzzles.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`pill-btn ${activePuzzle?.id === p.id ? 'active' : ''}`}
-                onClick={() => handleSelectPuzzle(p.id)}
-              >
-                {p.source === 'cloud' && <Cloud size={12} />}
-                {p.source === 'local' && <HardDrive size={12} />}
-                <span>
-                  {p.source === 'builtin' ? `內建例題 ${idx + 1}` : p.title}
-                </span>
-              </button>
-            ))}
+            {allPuzzles.map((p, idx) => {
+              const label =
+                p.source === 'builtin'
+                  ? builtIns.length > 1
+                    ? `內建 ${idx + 1}：${p.title.replace(/^經典例題：/, '')}`
+                    : `內建例題 ${idx + 1}`
+                  : p.title;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  title={p.title}
+                  className={`pill-btn ${activePuzzle?.id === p.id ? 'active' : ''}`}
+                  onClick={() => handleSelectPuzzle(p.id)}
+                >
+                  {p.source === 'cloud' && <Cloud size={12} />}
+                  {p.source === 'local' && <HardDrive size={12} />}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="player-controls">
@@ -320,6 +327,7 @@ export function TechniquePage({
                 legend={doc.legend}
                 title={doc.nameZh}
                 notes={activePuzzle?.notes}
+                onSelectTechnique={onSelectTechnique}
               />
             </div>
 

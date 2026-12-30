@@ -33,12 +33,19 @@ import {
   detectNakedTriple,
 } from './techniques/subsets';
 import { detectBUGPlus1, detectURType1, detectURType2And4 } from './techniques/uniqueness';
-import { detectWWing, detectXYWing, detectXYZWing } from './techniques/wings';
+import {
+  detectAllWWings,
+  detectAllXYWings,
+  detectWWing,
+  detectXYWing,
+  detectXYZWing,
+} from './techniques/wings';
 import {
   TECHNIQUE_IDS,
   TECHNIQUE_RANK,
   TECHNIQUE_SHORT_NAMES,
   type BoardState,
+  type MilestoneStep,
   type SolveStep,
   type TechniqueId,
   type VerificationResult,
@@ -166,6 +173,65 @@ function summarizePriorSteps(priorSteps: SolveStep[]): string {
   return `前置共執行 ${priorSteps.length} 步（${parts.join('、')}）後進入卡關盤面。`;
 }
 
+function stepDedupKey(step: SolveStep): string {
+  const focus = step.focusCells
+    .map((f) => `${f.role}:${f.cell}`)
+    .sort()
+    .join(',');
+  const placements = step.placements
+    .map((p) => `${p.cell}=${p.digit}`)
+    .sort()
+    .join(',');
+  const elims = step.eliminations
+    .map((e) => `${e.cell}!=${e.digit}`)
+    .sort()
+    .join(',');
+  return `${step.techniqueId}|${focus}|${placements}|${elims}`;
+}
+
+export function findAlternativeSteps(
+  board: number[],
+  candidates: number[],
+  primaryStep: SolveStep,
+  solution: number[]
+): SolveStep[] {
+  const baseState: BoardState = {
+    board: board.slice(),
+    candidates: candidates.slice(),
+  };
+  const seenKeys = new Set<string>([stepDedupKey(primaryStep)]);
+  const seenSummaries = new Set<string>([primaryStep.summary]);
+  const results: SolveStep[] = [];
+  const MAX_ALTERNATIVES = 12;
+
+  for (const id of TECHNIQUE_IDS) {
+    if (results.length >= MAX_ALTERNATIVES) break;
+    if (TECHNIQUE_RANK[id] < 4) continue;
+
+    let candidatesSteps: SolveStep[] = [];
+    if (id === 'xy-wing') {
+      candidatesSteps = detectAllXYWings(cloneState(baseState), 4);
+    } else if (id === 'w-wing') {
+      candidatesSteps = detectAllWWings(cloneState(baseState), 4);
+    } else {
+      const found = DETECTORS[id](cloneState(baseState));
+      if (found) candidatesSteps = [found];
+    }
+
+    for (const step of candidatesSteps) {
+      if (results.length >= MAX_ALTERNATIVES) break;
+      const key = stepDedupKey(step);
+      if (seenKeys.has(key) || seenSummaries.has(step.summary)) continue;
+      if (!checkStepSoundness(step, solution)) continue;
+      seenKeys.add(key);
+      seenSummaries.add(step.summary);
+      results.push(step);
+    }
+  }
+
+  return results;
+}
+
 export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): VerificationResult {
   const board = parsePuzzle81(rawPuzzle);
   if (!board) {
@@ -224,6 +290,15 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
             priorSummary: summarizePriorSteps(analysis.steps.slice(0, idx)),
             maxTechniqueId: analysis.maxTechniqueId ?? 'full-house',
             solvedCompletely: analysis.solved,
+            keyMilestones: [
+              {
+                index: 0,
+                stepNumber: idx + 1,
+                priorStepsFromPrev: idx,
+                step: fh,
+                isPrimary: true,
+              },
+            ],
           },
         };
       }
@@ -250,6 +325,15 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
         priorSummary: '開局盤面即有填滿 8 格的區域，可直接觀察最後一格。',
         maxTechniqueId: after.maxTechniqueId ?? 'full-house',
         solvedCompletely: after.solved,
+        keyMilestones: [
+          {
+            index: 0,
+            stepNumber: 1,
+            priorStepsFromPrev: 0,
+            step,
+            isPrimary: true,
+          },
+        ],
       },
     };
   }
@@ -330,7 +414,68 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
     };
   }
 
-  const fullAnalysis = analyzePuzzle(puzzle81);
+  if (targetRank > maxRankSeen) {
+    maxRankSeen = targetRank;
+    maxTechId = targetId;
+  }
+
+  let globalStepNum = priorSteps.length + 1;
+  const keyMilestones: MilestoneStep[] = [
+    {
+      index: 0,
+      stepNumber: globalStepNum,
+      priorStepsFromPrev: priorSteps.length,
+      step: trigger,
+      isPrimary: true,
+    },
+  ];
+
+  // Continue solving from triggerStep so we capture multi-milestone paths accurately
+  const simState = cloneState(state);
+  applyStepInPlace(simState, trigger);
+  const milestoneMinRank =
+    targetRank <= 3 ? Infinity : Math.min(targetRank, TECHNIQUE_RANK['x-wing']);
+  let stepsSinceLastMilestone = 0;
+
+  if (isValidState(simState)) {
+    for (let iter = 0; iter < MAX_STEPS; iter++) {
+      if (isSolved(simState.board)) break;
+      let nextStep: SolveStep | null = null;
+      for (const id of TECHNIQUE_IDS) {
+        const s = DETECTORS[id](simState);
+        if (s) {
+          nextStep = s;
+          break;
+        }
+      }
+      if (!nextStep) break;
+      if (!checkStepSoundness(nextStep, solution)) break;
+
+      const r = TECHNIQUE_RANK[nextStep.techniqueId];
+      if (r > maxRankSeen) {
+        maxRankSeen = r;
+        maxTechId = nextStep.techniqueId;
+      }
+      globalStepNum += 1;
+
+      if (r >= milestoneMinRank) {
+        keyMilestones.push({
+          index: keyMilestones.length,
+          stepNumber: globalStepNum,
+          priorStepsFromPrev: stepsSinceLastMilestone,
+          step: nextStep,
+          isPrimary: false,
+        });
+        stepsSinceLastMilestone = 0;
+      } else {
+        stepsSinceLastMilestone += 1;
+      }
+
+      applyStepInPlace(simState, nextStep);
+      if (!isValidState(simState)) break;
+    }
+  }
+
   return {
     ok: true,
     message: `嚴格驗證通過！前置 ${priorSteps.length} 步後必定卡關，並成功觸發「${TECHNIQUE_SHORT_NAMES[targetId]}」。`,
@@ -341,8 +486,9 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
       triggerStep: trigger,
       priorStepsCount: priorSteps.length,
       priorSummary: summarizePriorSteps(priorSteps),
-      maxTechniqueId: fullAnalysis.maxTechniqueId ?? targetId,
-      solvedCompletely: fullAnalysis.solved,
+      maxTechniqueId: maxTechId,
+      solvedCompletely: isSolved(simState.board),
+      keyMilestones,
     },
   };
 }

@@ -1306,3 +1306,181 @@ dialog::backdrop {
   white-space: nowrap;
   border: 0;
 }
+
+/* ===== 多解點路線圖 & 同盤面多解法 ===== */
+.milestone-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.milestone-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.milestone-bar-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.milestone-bar-note {
+  font-size: 0.78rem;
+  color: var(--accent-success);
+  font-weight: 600;
+}
+
+.milestone-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.milestone-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.milestone-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.68rem;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.milestone-pill:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-primary);
+}
+
+.milestone-pill:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.milestone-pill.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-ink);
+}
+
+.milestone-tag {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.05rem 0.38rem;
+  border-radius: 99px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.milestone-pill.active .milestone-tag {
+  background: color-mix(in srgb, var(--accent-primary-ink) 20%, transparent);
+  color: var(--accent-primary-ink);
+}
+
+.milestone-tag.primary {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+  font-weight: 700;
+}
+
+.milestone-pill.active .milestone-tag.primary {
+  background: color-mix(in srgb, var(--accent-primary-ink) 26%, transparent);
+  color: var(--accent-primary-ink);
+}
+
+.milestone-arrow {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.alt-active-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  margin-bottom: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-amber-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.alt-solutions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.alt-solution-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.alt-solution-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-primary);
+}
+
+.alt-solution-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.alt-solution-btn.active {
+  background: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+}
+
+.alt-solution-tech {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.alt-solution-sum {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.next-milestone-cta {
+  width: 100%;
+  justify-content: center;
+}

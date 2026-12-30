@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -7,10 +8,12 @@ import {
   Play,
   RotateCcw,
   Check,
+  GitBranch,
 } from 'lucide-react';
-import type { LegendItem } from '../data/techniques';
+import { TECHNIQUE_DOC_MAP, type LegendItem } from '../data/techniques';
 import { parsePuzzle81 } from '../engine/board';
-import type { VerifiedExampleData } from '../engine/types';
+import { findAlternativeSteps } from '../engine/verifier';
+import type { MilestoneStep, TechniqueId, VerifiedExampleData } from '../engine/types';
 import { SudokuBoard } from './SudokuBoard';
 
 interface DisplayPhase {
@@ -24,6 +27,7 @@ interface AnimatedWalkthroughProps {
   legend: LegendItem[];
   title: string;
   notes?: string;
+  onSelectTechnique?: (id: TechniqueId) => void;
 }
 
 export function AnimatedWalkthrough({
@@ -31,24 +35,75 @@ export function AnimatedWalkthrough({
   legend,
   title,
   notes,
+  onSelectTechnique,
 }: AnimatedWalkthroughProps) {
+  const [milestoneIdx, setMilestoneIdx] = useState(0);
+  const [altOpen, setAltOpen] = useState(false);
+  const [selectedAltIdx, setSelectedAltIdx] = useState<number | null>(null);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(2600);
   const [copied, setCopied] = useState(false);
 
-  const step = example.triggerStep;
+  const milestones: MilestoneStep[] = useMemo(
+    () =>
+      example.keyMilestones.length > 0
+        ? example.keyMilestones
+        : [
+            {
+              index: 0,
+              stepNumber: example.priorStepsCount + 1,
+              priorStepsFromPrev: example.priorStepsCount,
+              step: example.triggerStep,
+              isPrimary: true,
+            },
+          ],
+    [example]
+  );
+
+  const safeMilestoneIdx = Math.min(milestoneIdx, milestones.length - 1);
+  const activeMilestone = milestones[safeMilestoneIdx];
+
+  const solution = useMemo(
+    () => Array.from(example.solution81, (ch) => ch.charCodeAt(0) - 48),
+    [example.solution81]
+  );
+
+  const alternatives = useMemo(
+    () =>
+      altOpen
+        ? findAlternativeSteps(
+            activeMilestone.step.board,
+            activeMilestone.step.candidates,
+            activeMilestone.step,
+            solution
+          )
+        : [],
+    [altOpen, activeMilestone, solution]
+  );
+
+  const activeAlt =
+    selectedAltIdx !== null && alternatives[selectedAltIdx]
+      ? alternatives[selectedAltIdx]
+      : null;
+  const step = activeAlt ?? activeMilestone.step;
+  const activeDoc = TECHNIQUE_DOC_MAP[step.techniqueId];
+  const activeTitle = activeDoc?.nameZh ?? title;
+  const activeLegend = activeDoc?.legend ?? legend;
+
   const priorNote =
-    example.priorStepsCount > 0
-      ? `已完成前置 ${example.priorStepsCount} 步推演，目前`
-      : '目前';
+    safeMilestoneIdx === 0
+      ? activeMilestone.priorStepsFromPrev > 0
+        ? `已完成前置 ${activeMilestone.priorStepsFromPrev} 步推演，目前`
+        : '目前'
+      : `自上一解點再推進 ${activeMilestone.priorStepsFromPrev} 步後，目前`;
   const goalHint =
     step.placements.length > 0
       ? '能確定的關鍵填數位置'
       : '關鍵結構與可剔除的候選數';
   const observePhase: DisplayPhase = {
     title: '全盤自由觀察（無標記提示）',
-    description: `${priorNote}盤面尚未加上任何框選或連線。請先自行掃描整個盤面與候選數，試著找出「${title}」${goalHint}；準備好後再按「下一步」或「自動播放」核對分步圖解。`,
+    description: `${priorNote}盤面尚未加上任何框選或連線。請先自行掃描整個盤面與候選數，試著找出「${activeTitle}」${goalHint}；準備好後再按「下一步」或「自動播放」核對分步圖解。`,
     highlightLevel: 0,
   };
   const displayPhases: DisplayPhase[] = [observePhase, ...step.phases];
@@ -56,9 +111,12 @@ export function AnimatedWalkthrough({
   const givenBoard = parsePuzzle81(example.puzzle81) ?? step.board;
 
   useEffect(() => {
+    setMilestoneIdx(0);
+    setAltOpen(false);
+    setSelectedAltIdx(null);
     setPhaseIdx(0);
     setPlaying(false);
-  }, [example.puzzle81, step.techniqueId]);
+  }, [example.puzzle81, example.triggerStep.techniqueId]);
 
   useEffect(() => {
     if (!playing) return;
@@ -74,6 +132,14 @@ export function AnimatedWalkthrough({
     return () => window.clearInterval(timer);
   }, [playing, speedMs, displayPhases.length]);
 
+  const handleSelectMilestone = (idx: number) => {
+    setMilestoneIdx(idx);
+    setSelectedAltIdx(null);
+    setAltOpen(false);
+    setPhaseIdx(0);
+    setPlaying(false);
+  };
+
   const handleCopy81 = async () => {
     try {
       await navigator.clipboard.writeText(example.puzzle81);
@@ -84,159 +150,312 @@ export function AnimatedWalkthrough({
     }
   };
 
-  return (
-    <div className="workbench-split">
-      <div>
-        <SudokuBoard
-          board={step.board}
-          givenBoard={givenBoard}
-          candidates={step.candidates}
-          step={step}
-          phaseLevel={current.highlightLevel}
-          showPlacementInPhase4
-          ariaLabel={`${title} 動態圖解盤面`}
-        />
-      </div>
+  const nextMilestone =
+    safeMilestoneIdx < milestones.length - 1 ? milestones[safeMilestoneIdx + 1] : null;
+  const nextMilestoneName = nextMilestone
+    ? TECHNIQUE_DOC_MAP[nextMilestone.step.techniqueId]?.nameZh ??
+      nextMilestone.step.techniqueId
+    : '';
 
-      <div className="player-panel">
-        <div>
-          <div className="badges-row" style={{ marginBottom: '0.45rem' }}>
-            <span className="badge badge-success">嚴格驗證通過</span>
-            <span className="badge">前置 {example.priorStepsCount} 步</span>
+  return (
+    <div>
+      {milestones.length > 1 && (
+        <div className="milestone-bar" role="navigation" aria-label="本題解點路線圖">
+          <div className="milestone-bar-head">
+            <span className="milestone-bar-title">
+              本題共 {milestones.length} 個關鍵解點
+            </span>
+            {example.solvedCompletely && (
+              <span className="milestone-bar-note">依序突破即可完整解完</span>
+            )}
           </div>
-          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-            {phaseIdx === 0
-              ? `請先自由觀察盤面，試著自行找出「${title}」的突破點（進入步驟 1 後顯示本步摘要）`
-              : step.summary}
-          </p>
+          <div className="milestone-list">
+            {milestones.map((m, idx) => {
+              const mName =
+                TECHNIQUE_DOC_MAP[m.step.techniqueId]?.nameZh ?? m.step.techniqueId;
+              const isActive = idx === safeMilestoneIdx;
+              return (
+                <span key={`${m.stepNumber}-${m.step.techniqueId}`} className="milestone-item">
+                  <button
+                    type="button"
+                    className={`milestone-pill ${isActive ? 'active' : ''}`}
+                    aria-current={isActive ? 'step' : undefined}
+                    onClick={() => handleSelectMilestone(idx)}
+                  >
+                    <span>
+                      解點 {idx + 1}：{mName}
+                    </span>
+                    <span className="milestone-tag">第 {m.stepNumber} 步</span>
+                    {m.isPrimary && <span className="milestone-tag primary">主解點</span>}
+                  </button>
+                  {idx < milestones.length - 1 && (
+                    <ArrowRight size={14} className="milestone-arrow" aria-hidden="true" />
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="workbench-split">
+        <div>
+          <SudokuBoard
+            board={step.board}
+            givenBoard={givenBoard}
+            candidates={step.candidates}
+            step={step}
+            phaseLevel={current.highlightLevel}
+            showPlacementInPhase4
+            ariaLabel={`${activeTitle} 動態圖解盤面`}
+          />
         </div>
 
-        {/* 步驟 0～4 階段切換按鈕 */}
-        <div className="phase-dots" role="group" aria-label="圖解步驟切換">
-          {displayPhases.map((p, idx) => (
+        <div className="player-panel">
+          <div>
+            <div className="badges-row" style={{ marginBottom: '0.45rem' }}>
+              <span className="badge badge-success">嚴格驗證通過</span>
+              {milestones.length > 1 && (
+                <span className="badge badge-amber">
+                  解點 {safeMilestoneIdx + 1}/{milestones.length}
+                </span>
+              )}
+              <span className="badge">
+                {safeMilestoneIdx === 0
+                  ? `前置 ${activeMilestone.priorStepsFromPrev} 步`
+                  : `推進 ${activeMilestone.priorStepsFromPrev} 步後遇解點`}
+              </span>
+              {step.techniqueId !== example.triggerStep.techniqueId &&
+                onSelectTechnique && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => onSelectTechnique(step.techniqueId)}
+                  >
+                    查看「{activeTitle}」教學 <ArrowRight size={13} />
+                  </button>
+                )}
+            </div>
+
+            {activeAlt && (
+              <div className="alt-active-banner" role="status">
+                <span>
+                  正在檢視同盤面其他解法：<strong>{activeTitle}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setSelectedAltIdx(null);
+                    setPhaseIdx(0);
+                    setPlaying(false);
+                  }}
+                >
+                  回到主解法
+                </button>
+              </div>
+            )}
+
+            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+              {phaseIdx === 0
+                ? `請先自由觀察盤面，試著自行找出「${activeTitle}」的突破點（進入步驟 1 後顯示本步摘要）`
+                : step.summary}
+            </p>
+          </div>
+
+          {/* 步驟 0～4 階段切換按鈕 */}
+          <div className="phase-dots" role="group" aria-label="圖解步驟切換">
+            {displayPhases.map((p, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`phase-btn ${idx === phaseIdx ? 'active' : ''}`}
+                aria-current={idx === phaseIdx ? 'step' : undefined}
+                onClick={() => {
+                  setPlaying(false);
+                  setPhaseIdx(idx);
+                }}
+              >
+                步驟 {idx}
+                <span className="visually-hidden">：{p.title}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* 當前步驟說明卡 */}
+          <div className="phase-card" aria-live="polite">
+            <h3 className="phase-title">
+              {phaseIdx}. {current.title}
+            </h3>
+            <p className="phase-desc">{current.description}</p>
+          </div>
+
+          {/* 播放控制 */}
+          <div className="player-controls">
             <button
-              key={idx}
               type="button"
-              className={`phase-btn ${idx === phaseIdx ? 'active' : ''}`}
-              aria-current={idx === phaseIdx ? 'step' : undefined}
+              className="btn btn-sm"
+              disabled={phaseIdx === 0}
               onClick={() => {
                 setPlaying(false);
-                setPhaseIdx(idx);
+                setPhaseIdx((i) => Math.max(0, i - 1));
               }}
             >
-              步驟 {idx}
-              <span className="visually-hidden">：{p.title}</span>
+              <ChevronLeft size={16} /> 上一步
             </button>
-          ))}
-        </div>
 
-        {/* 當前步驟說明卡 */}
-        <div className="phase-card" aria-live="polite">
-          <h3 className="phase-title">
-            {phaseIdx}. {current.title}
-          </h3>
-          <p className="phase-desc">{current.description}</p>
-        </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                if (playing) {
+                  setPlaying(false);
+                } else {
+                  if (phaseIdx >= displayPhases.length - 1) setPhaseIdx(0);
+                  setPlaying(true);
+                }
+              }}
+            >
+              {playing ? <Pause size={15} /> : <Play size={15} />}
+              {playing ? '暫停' : phaseIdx >= displayPhases.length - 1 ? '重播動畫' : '自動播放'}
+            </button>
 
-        {/* 播放控制 */}
-        <div className="player-controls">
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={phaseIdx === 0}
-            onClick={() => {
-              setPlaying(false);
-              setPhaseIdx((i) => Math.max(0, i - 1));
-            }}
-          >
-            <ChevronLeft size={16} /> 上一步
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => {
-              if (playing) {
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={phaseIdx >= displayPhases.length - 1}
+              onClick={() => {
                 setPlaying(false);
-              } else {
-                if (phaseIdx >= displayPhases.length - 1) setPhaseIdx(0);
-                setPlaying(true);
-              }
-            }}
-          >
-            {playing ? <Pause size={15} /> : <Play size={15} />}
-            {playing ? '暫停' : phaseIdx >= displayPhases.length - 1 ? '重播動畫' : '自動播放'}
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={phaseIdx >= displayPhases.length - 1}
-            onClick={() => {
-              setPlaying(false);
-              setPhaseIdx((i) => Math.min(displayPhases.length - 1, i + 1));
-            }}
-          >
-            下一步 <ChevronRight size={16} />
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              setPlaying(false);
-              setPhaseIdx(0);
-            }}
-            title="重置到步驟 0"
-          >
-            <RotateCcw size={14} /> 重置
-          </button>
-
-          <select
-            className="input"
-            aria-label="播放速度"
-            style={{ padding: '0.28rem 0.45rem', fontSize: '0.8rem', marginLeft: 'auto' }}
-            value={speedMs}
-            onChange={(e) => setSpeedMs(Number(e.target.value))}
-          >
-            <option value={3800}>慢速 3.8s</option>
-            <option value={2600}>標準 2.6s</option>
-            <option value={1500}>快速 1.5s</option>
-          </select>
-        </div>
-
-        {/* 圖例 */}
-        <div className="legend-row" aria-label="圖解顏色說明">
-          {legend.map((item, idx) => (
-            <span key={idx} className="legend-item">
-              <span
-                className="legend-swatch"
-                style={{
-                  background: item.style === 'dashed' ? 'transparent' : item.color,
-                  border: item.style === 'dashed' ? `2px dashed ${item.color}` : 'none',
-                  borderRadius: item.style === 'circle' ? '99px' : '3px',
-                }}
-              />
-              <span>{item.label}</span>
-            </span>
-          ))}
-        </div>
-
-        {/* 可展開的原題 81 碼與前置歷程 */}
-        <details className="meta-details">
-          <summary>展開原題 81 碼與前置推演摘要</summary>
-          <div className="meta-details-body">
-            <p style={{ margin: '0.55rem 0 0.3rem' }}>{example.priorSummary}</p>
-            {notes && (
-              <p style={{ margin: '0.25rem 0', color: 'var(--text-muted)' }}>備註：{notes}</p>
-            )}
-            <div className="code-81">{example.puzzle81}</div>
-            <button type="button" className="btn btn-sm" onClick={handleCopy81}>
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? '已複製 81 碼' : '複製開局 81 碼'}
+                setPhaseIdx((i) => Math.min(displayPhases.length - 1, i + 1));
+              }}
+            >
+              下一步 <ChevronRight size={16} />
             </button>
+
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setPlaying(false);
+                setPhaseIdx(0);
+              }}
+              title="重置到步驟 0"
+            >
+              <RotateCcw size={14} /> 重置
+            </button>
+
+            <select
+              className="input"
+              aria-label="播放速度"
+              style={{ padding: '0.28rem 0.45rem', fontSize: '0.8rem', marginLeft: 'auto' }}
+              value={speedMs}
+              onChange={(e) => setSpeedMs(Number(e.target.value))}
+            >
+              <option value={3800}>慢速 3.8s</option>
+              <option value={2600}>標準 2.6s</option>
+              <option value={1500}>快速 1.5s</option>
+            </select>
           </div>
-        </details>
+
+          {phaseIdx >= displayPhases.length - 1 && nextMilestone && (
+            <button
+              type="button"
+              className="btn btn-primary next-milestone-cta"
+              onClick={() => handleSelectMilestone(safeMilestoneIdx + 1)}
+            >
+              前往解點 {safeMilestoneIdx + 2}：{nextMilestoneName} <ArrowRight size={15} />
+            </button>
+          )}
+
+          {/* 圖例 */}
+          <div className="legend-row" aria-label="圖解顏色說明">
+            {activeLegend.map((item, idx) => (
+              <span key={idx} className="legend-item">
+                <span
+                  className="legend-swatch"
+                  style={{
+                    background: item.style === 'dashed' ? 'transparent' : item.color,
+                    border: item.style === 'dashed' ? `2px dashed ${item.color}` : 'none',
+                    borderRadius: item.style === 'circle' ? '99px' : '3px',
+                  }}
+                />
+                <span>{item.label}</span>
+              </span>
+            ))}
+          </div>
+
+          {/* 同盤面其他可行解法 */}
+          <details
+            className="meta-details alt-solutions-details"
+            open={altOpen}
+            onToggle={(e) => setAltOpen(e.currentTarget.open)}
+          >
+            <summary>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <GitBranch size={14} /> 探索本盤面其他可行解法（同盤面多路徑對比）
+              </span>
+            </summary>
+            <div className="meta-details-body">
+              {alternatives.length === 0 ? (
+                <p style={{ margin: '0.55rem 0 0', color: 'var(--text-muted)' }}>
+                  目前這個卡關盤面沒有偵測到其他進階解法。
+                </p>
+              ) : (
+                <div className="alt-solutions-list">
+                  <button
+                    type="button"
+                    className={`alt-solution-btn ${selectedAltIdx === null ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedAltIdx(null);
+                      setPhaseIdx(0);
+                      setPlaying(false);
+                    }}
+                  >
+                    <span className="alt-solution-tech">
+                      主解法：{TECHNIQUE_DOC_MAP[activeMilestone.step.techniqueId]?.nameZh ?? activeMilestone.step.techniqueId}
+                    </span>
+                    <span className="alt-solution-sum">{activeMilestone.step.summary}</span>
+                  </button>
+                  {alternatives.map((alt, idx) => {
+                    const altName =
+                      TECHNIQUE_DOC_MAP[alt.techniqueId]?.nameZh ?? alt.techniqueId;
+                    return (
+                      <button
+                        key={`${alt.techniqueId}-${idx}`}
+                        type="button"
+                        className={`alt-solution-btn ${selectedAltIdx === idx ? 'active' : ''}`}
+                        onClick={() => {
+                          setSelectedAltIdx(idx);
+                          setPhaseIdx(1);
+                          setPlaying(false);
+                        }}
+                      >
+                        <span className="alt-solution-tech">{altName}</span>
+                        <span className="alt-solution-sum">{alt.summary}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </details>
+
+          {/* 可展開的原題 81 碼與前置歷程 */}
+          <details className="meta-details">
+            <summary>展開原題 81 碼與前置推演摘要</summary>
+            <div className="meta-details-body">
+              <p style={{ margin: '0.55rem 0 0.3rem' }}>{example.priorSummary}</p>
+              {notes && (
+                <p style={{ margin: '0.25rem 0', color: 'var(--text-muted)' }}>備註：{notes}</p>
+              )}
+              <div className="code-81">{example.puzzle81}</div>
+              <button type="button" className="btn btn-sm" onClick={handleCopy81}>
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? '已複製 81 碼' : '複製開局 81 碼'}
+              </button>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   );

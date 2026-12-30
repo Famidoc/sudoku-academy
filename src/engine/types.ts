@@ -141,6 +141,14 @@ export interface BoardState {
   candidates: number[];
 }
 
+export interface MilestoneStep {
+  index: number; // 0-based milestone index (0 = primary triggerStep)
+  stepNumber: number; // 1-based step index along the continuous solve path
+  priorStepsFromPrev: number; // steps before this milestone (priorStepsCount for index 0; intermediate steps for index > 0)
+  step: SolveStep;
+  isPrimary: boolean;
+}
+
 export interface VerifiedExampleData {
   puzzle81: string;
   solution81: string;
@@ -149,6 +157,7 @@ export interface VerifiedExampleData {
   priorSummary: string;
   maxTechniqueId: TechniqueId;
   solvedCompletely: boolean;
+  keyMilestones: MilestoneStep[];
 }
 
 export interface VerificationResult {

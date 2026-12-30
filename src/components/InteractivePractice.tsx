@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
   Eraser,
   Lightbulb,
@@ -8,8 +9,9 @@ import {
   RotateCcw,
   Undo2,
 } from 'lucide-react';
+import { TECHNIQUE_DOC_MAP } from '../data/techniques';
 import { PEERS, bit, formatCell, initCandidates } from '../engine/board';
-import type { VerifiedExampleData } from '../engine/types';
+import type { MilestoneStep, VerifiedExampleData } from '../engine/types';
 import { SudokuBoard } from './SudokuBoard';
 
 interface InteractivePracticeProps {
@@ -24,9 +26,34 @@ interface Snapshot {
 
 export function InteractivePractice({ example, title }: InteractivePracticeProps) {
   const [startMode, setStartMode] = useState<'stall' | 'opening'>('stall');
+  const [milestoneIdx, setMilestoneIdx] = useState(0);
+  const [milestoneSolved, setMilestoneSolved] = useState(false);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
+
+  const milestones: MilestoneStep[] = useMemo(
+    () =>
+      example.keyMilestones.length > 0
+        ? example.keyMilestones
+        : [
+            {
+              index: 0,
+              stepNumber: example.priorStepsCount + 1,
+              priorStepsFromPrev: example.priorStepsCount,
+              step: example.triggerStep,
+              isPrimary: true,
+            },
+          ],
+    [example]
+  );
+
+  const safeMilestoneIdx = Math.min(milestoneIdx, milestones.length - 1);
+  const activeMilestone = milestones[safeMilestoneIdx];
+  const activeStep = activeMilestone.step;
+  const activeStepTitle =
+    TECHNIQUE_DOC_MAP[activeStep.techniqueId]?.nameZh ?? title;
+
   const [pencilMode, setPencilMode] = useState<boolean>(
-    example.triggerStep.eliminations.length > 0
+    activeStep.eliminations.length > 0
   );
   const [board, setBoard] = useState<number[]>([]);
   const [candidates, setCandidates] = useState<number[]>([]);
@@ -41,15 +68,15 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
   const solution = Array.from(example.solution81, (ch) => ch.charCodeAt(0) - 48);
   const baseBoard =
     startMode === 'stall'
-      ? example.triggerStep.board
+      ? activeStep.board
       : Array.from(example.puzzle81, (ch) => ch.charCodeAt(0) - 48);
 
   const resetBoard = useCallback(
-    (mode: 'stall' | 'opening') => {
+    (mode: 'stall' | 'opening', stepForStall = activeStep) => {
       if (mode === 'stall') {
-        setBoard(example.triggerStep.board.slice());
-        setCandidates(example.triggerStep.candidates.slice());
-        setPencilMode(example.triggerStep.eliminations.length > 0);
+        setBoard(stepForStall.board.slice());
+        setCandidates(stepForStall.candidates.slice());
+        setPencilMode(stepForStall.eliminations.length > 0);
       } else {
         const op = Array.from(example.puzzle81, (ch) => ch.charCodeAt(0) - 48);
         setBoard(op);
@@ -61,14 +88,19 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
       setSelectedCell(null);
       setShowOverlayHint(false);
       setHintLevel(1);
+      setMilestoneSolved(false);
       setFeedback(null);
     },
-    [example]
+    [example.puzzle81, activeStep]
   );
 
   useEffect(() => {
-    resetBoard(startMode);
-  }, [example.puzzle81, startMode, resetBoard]);
+    setMilestoneIdx(0);
+  }, [example.puzzle81]);
+
+  useEffect(() => {
+    resetBoard(startMode, activeStep);
+  }, [example.puzzle81, startMode, safeMilestoneIdx, activeStep, resetBoard]);
 
   const pushHistory = () => {
     setHistory((h) => [...h.slice(-40), { board: board.slice(), candidates: candidates.slice() }]);
@@ -178,7 +210,7 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
   }, [selectedCell, applyDigit, handleClear]);
 
   const handleCheck = () => {
-    const step = example.triggerStep;
+    const step = activeStep;
     const errors = board.filter((v, i) => v !== 0 && v !== solution[i]);
     if (errors.length > 0) {
       setFeedback({
@@ -191,6 +223,7 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
     if (step.placements.length > 0) {
       const done = step.placements.every((pl) => board[pl.cell] === pl.digit);
       if (done) {
+        setMilestoneSolved(true);
         setFeedback({
           kind: 'ok',
           text: `挑戰成功！您已正確找出關鍵填數：${step.placements.map((p) => `${formatCell(p.cell)}=${p.digit}`).join('、')}。`,
@@ -210,6 +243,7 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
     );
     const total = step.eliminations.length;
     if (removed.length === total) {
+      setMilestoneSolved(true);
       setFeedback({
         kind: 'ok',
         text: `突破成功！您已精準刪除了本技巧全部 ${total} 個目標候選數！`,
@@ -232,7 +266,7 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
       setShowOverlayHint(false);
       setHintLevel(1);
     }
-    const phase = example.triggerStep.phases[Math.min(hintLevel - 1, 2)];
+    const phase = activeStep.phases[Math.min(hintLevel - 1, 2)];
     setFeedback({ kind: 'info', text: `提示 ${hintLevel}/3：${phase.description}` });
   };
 
@@ -247,14 +281,14 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
         <SudokuBoard
           board={board.length === 81 ? board : baseBoard}
           givenBoard={baseBoard}
-          candidates={candidates.length === 81 ? candidates : example.triggerStep.candidates}
-          step={showOverlayHint ? example.triggerStep : undefined}
+          candidates={candidates.length === 81 ? candidates : activeStep.candidates}
+          step={showOverlayHint ? activeStep : undefined}
           phaseLevel={hintLevel}
           interactive
           selectedCell={selectedCell}
           errorCells={errorCells}
           onSelectCell={setSelectedCell}
-          ariaLabel={`${title} 互動練習盤面`}
+          ariaLabel={`${activeStepTitle} 互動練習盤面`}
         />
       </div>
 
@@ -276,10 +310,30 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
           </button>
         </div>
 
+        {startMode === 'stall' && milestones.length > 1 && (
+          <div className="puzzle-pills" role="group" aria-label="選擇挑戰解點">
+            {milestones.map((m, idx) => {
+              const mName =
+                TECHNIQUE_DOC_MAP[m.step.techniqueId]?.nameZh ?? m.step.techniqueId;
+              return (
+                <button
+                  key={`${m.stepNumber}-${m.step.techniqueId}`}
+                  type="button"
+                  className={`pill-btn ${idx === safeMilestoneIdx ? 'active' : ''}`}
+                  aria-current={idx === safeMilestoneIdx ? 'step' : undefined}
+                  onClick={() => setMilestoneIdx(idx)}
+                >
+                  解點 {idx + 1}：{mName}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-          {example.triggerStep.placements.length > 0
+          {activeStep.placements.length > 0
             ? '任務：找出本技巧能確定的解答格並填入數字。'
-            : `任務：切換至「候選數筆記模式」，找出並刪除此技巧可消除的候選數（共 ${example.triggerStep.eliminations.length} 個）。`}
+            : `任務：切換至「候選數筆記模式」，找出並刪除此技巧可消除的候選數（共 ${activeStep.eliminations.length} 個）。`}
           {selectedCell !== null && (
             <>
               {' '}目前選取：<strong>{formatCell(selectedCell)}</strong>
@@ -338,6 +392,18 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
             {feedback.text}
           </div>
         )}
+
+        {milestoneSolved &&
+          startMode === 'stall' &&
+          safeMilestoneIdx < milestones.length - 1 && (
+            <button
+              type="button"
+              className="btn btn-primary next-milestone-cta"
+              onClick={() => setMilestoneIdx((i) => Math.min(milestones.length - 1, i + 1))}
+            >
+              自動推進至解點 {safeMilestoneIdx + 2} 繼續挑戰 <ArrowRight size={15} />
+            </button>
+          )}
 
         <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
           鍵盤快捷鍵：方向鍵移動格位、`1–9` 填寫／切換候選數、`N` 切換筆記模式、`Backspace` 清除。

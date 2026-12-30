@@ -12,7 +12,9 @@ import {
 } from '../board';
 import type { BoardState, SolveStep } from '../types';
 
-export function detectXYWing(state: BoardState): SolveStep | null {
+export function detectAllXYWings(state: BoardState, limit = 4): SolveStep[] {
+  const results: SolveStep[] = [];
+  const seen = new Set<string>();
   const bivalues: number[] = [];
   for (let c = 0; c < 81; c++) {
     if (state.board[c] === 0 && popcount(state.candidates[c]) === 2) {
@@ -21,11 +23,13 @@ export function detectXYWing(state: BoardState): SolveStep | null {
   }
 
   for (const pivot of bivalues) {
+    if (results.length >= limit) break;
     const pm = state.candidates[pivot];
     const [x, y] = maskToDigits(pm);
     const wingPeers = bivalues.filter((c) => c !== pivot && PEER_SETS[pivot].has(c));
 
     for (let i = 0; i < wingPeers.length; i++) {
+      if (results.length >= limit) break;
       const w1 = wingPeers[i];
       const m1 = state.candidates[w1];
       if ((m1 & pm) === 0 || popcount(m1 & pm) !== 1) continue;
@@ -34,8 +38,12 @@ export function detectXYWing(state: BoardState): SolveStep | null {
       const needForW2 = (shared1 === x ? bit(y) : bit(x)) | bit(z);
 
       for (let j = i + 1; j < wingPeers.length; j++) {
+        if (results.length >= limit) break;
         const w2 = wingPeers[j];
         if (state.candidates[w2] !== needForW2) continue;
+
+        const key = `${pivot}-${Math.min(w1, w2)}-${Math.max(w1, w2)}`;
+        if (seen.has(key)) continue;
 
         const elims = dedupeEliminations(
           commonPeers([w1, w2])
@@ -45,9 +53,10 @@ export function detectXYWing(state: BoardState): SolveStep | null {
         );
         if (elims.length === 0) continue;
 
+        seen.add(key);
         const d1 = maskToDigits(m1);
         const d2 = maskToDigits(needForW2);
-        return {
+        results.push({
           techniqueId: 'xy-wing',
           summary: `樞紐 ${formatCell(pivot)}{${x},${y}} 連接翼格 ${formatCell(w1)}{${d1.join(',')}} 與 ${formatCell(w2)}{${d2.join(',')}}，刪除共見格的 ${z}`,
           board: state.board.slice(),
@@ -86,11 +95,15 @@ export function detectXYWing(state: BoardState): SolveStep | null {
               highlightLevel: 4,
             },
           ],
-        };
+        });
       }
     }
   }
-  return null;
+  return results;
+}
+
+export function detectXYWing(state: BoardState): SolveStep | null {
+  return detectAllXYWings(state, 1)[0] ?? null;
 }
 
 export function detectXYZWing(state: BoardState): SolveStep | null {
@@ -176,7 +189,9 @@ export function detectXYZWing(state: BoardState): SolveStep | null {
   return null;
 }
 
-export function detectWWing(state: BoardState): SolveStep | null {
+export function detectAllWWings(state: BoardState, limit = 4): SolveStep[] {
+  const results: SolveStep[] = [];
+  const seen = new Set<string>();
   const bivaluesByMask = new Map<number, number[]>();
   for (let c = 0; c < 81; c++) {
     if (state.board[c] !== 0) continue;
@@ -189,12 +204,15 @@ export function detectWWing(state: BoardState): SolveStep | null {
   }
 
   for (const [mask, cells] of bivaluesByMask.entries()) {
+    if (results.length >= limit) break;
     if (cells.length < 2) continue;
     const [a, b] = maskToDigits(mask);
 
     for (let i = 0; i < cells.length; i++) {
+      if (results.length >= limit) break;
       const c1 = cells[i];
       for (let j = i + 1; j < cells.length; j++) {
+        if (results.length >= limit) break;
         const c2 = cells[j];
         // Note: W-Wing cells usually don't see each other (if they did, it would already be a Naked Pair!)
         if (PEER_SETS[c1].has(c2)) continue;
@@ -207,6 +225,10 @@ export function detectWWing(state: BoardState): SolveStep | null {
           [a, b],
           [b, a],
         ]) {
+          if (results.length >= limit) break;
+          const key = `${c1}-${c2}-${elimDigit}`;
+          if (seen.has(key)) continue;
+
           const lm = bit(linkDigit);
           const em = bit(elimDigit);
           const elims = dedupeEliminations(
@@ -229,8 +251,9 @@ export function detectWWing(state: BoardState): SolveStep | null {
             else if (PEER_SETS[c1].has(s2) && PEER_SETS[c2].has(s1)) pair1 = [s2, s1];
             if (!pair1) continue;
 
+            seen.add(key);
             const [linkA, linkB] = pair1;
-            return {
+            results.push({
               techniqueId: 'w-wing',
               summary: `雙值格 ${formatCell(c1)}、${formatCell(c2)}{${a},${b}} 透過 ${h.label} 的 ${linkDigit} 強鏈相連，刪除共見格的 ${elimDigit}`,
               board: state.board.slice(),
@@ -271,7 +294,8 @@ export function detectWWing(state: BoardState): SolveStep | null {
                   highlightLevel: 4,
                 },
               ],
-            };
+            });
+            break;
           }
         }
       }
@@ -280,5 +304,9 @@ export function detectWWing(state: BoardState): SolveStep | null {
 
   // Silence unused import warning check
   void PEERS;
-  return null;
+  return results;
+}
+
+export function detectWWing(state: BoardState): SolveStep | null {
+  return detectAllWWings(state, 1)[0] ?? null;
 }

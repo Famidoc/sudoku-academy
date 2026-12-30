@@ -245,7 +245,23 @@ export function AddPuzzleModal({
             <span className="badge badge-success">
               <CheckCircle2 size={13} /> 觸發 {doc.nameZh}
             </span>
+            {result.data.keyMilestones.length > 1 && (
+              <span className="badge badge-amber">
+                含 {result.data.keyMilestones.length} 個關鍵解點
+              </span>
+            )}
           </div>
+          {result.data.keyMilestones.length > 1 && (
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+              解點路線：
+              {result.data.keyMilestones
+                .map(
+                  (m) =>
+                    TECHNIQUE_SHORT_NAMES[m.step.techniqueId].split(' (')[0]
+                )
+                .join(' → ')}
+            </p>
+          )}
 
           <div className="workbench-split" style={{ alignItems: 'center' }}>
             <div style={{ maxWidth: 280, margin: '0 auto', width: '100%' }}>
