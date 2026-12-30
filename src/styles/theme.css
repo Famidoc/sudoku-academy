@@ -1430,11 +1430,114 @@ dialog::backdrop {
   color: var(--text-main);
 }
 
+.alt-solutions-card {
+  border-radius: var(--radius-md);
+  border: 1.5px solid color-mix(in srgb, var(--accent-amber) 55%, var(--border));
+  background: var(--accent-amber-soft);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alt-solutions-card:hover,
+.alt-solutions-card.open {
+  border-color: var(--accent-amber);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent-amber) 18%, transparent);
+}
+
+.alt-solutions-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.72rem 0.9rem;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+}
+
+.alt-solutions-trigger:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.alt-solutions-trigger-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.alt-solutions-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent-amber);
+}
+
+.alt-solutions-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.alt-solutions-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.52rem;
+  border-radius: 99px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  background: var(--accent-amber);
+  color: #fffdf8;
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .alt-solutions-count {
+    color: #1c1710;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  .alt-solutions-count {
+    color: light-dark(#fffdf8, #1c1710);
+  }
+}
+
+.alt-solutions-preview {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.alt-solutions-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-amber);
+  white-space: nowrap;
+  flex: none;
+}
+
+.alt-solutions-body {
+  padding: 0.15rem 0.85rem 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--accent-amber) 35%, var(--border));
+  background: var(--bg-page);
+}
+
 .alt-solutions-list {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  margin-top: 0.55rem;
+  margin-top: 0.65rem;
 }
 
 .alt-solution-btn {

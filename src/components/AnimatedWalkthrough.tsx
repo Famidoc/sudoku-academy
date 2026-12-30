@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   Pause,
   Play,
@@ -13,7 +15,12 @@ import {
 import { TECHNIQUE_DOC_MAP, type LegendItem } from '../data/techniques';
 import { parsePuzzle81 } from '../engine/board';
 import { findAlternativeSteps } from '../engine/verifier';
-import type { MilestoneStep, TechniqueId, VerifiedExampleData } from '../engine/types';
+import {
+  TECHNIQUE_RANK,
+  type MilestoneStep,
+  type TechniqueId,
+  type VerifiedExampleData,
+} from '../engine/types';
 import { SudokuBoard } from './SudokuBoard';
 
 interface DisplayPhase {
@@ -71,7 +78,7 @@ export function AnimatedWalkthrough({
 
   const alternatives = useMemo(
     () =>
-      altOpen
+      TECHNIQUE_RANK[activeMilestone.step.techniqueId] >= 4
         ? findAlternativeSteps(
             activeMilestone.step.board,
             activeMilestone.step.candidates,
@@ -79,8 +86,21 @@ export function AnimatedWalkthrough({
             solution
           )
         : [],
-    [altOpen, activeMilestone, solution]
+    [activeMilestone, solution]
   );
+
+  const altTechNames = useMemo(() => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const alt of alternatives) {
+      const name = TECHNIQUE_DOC_MAP[alt.techniqueId]?.nameZh ?? alt.techniqueId;
+      if (!seen.has(name)) {
+        seen.add(name);
+        names.push(name);
+      }
+    }
+    return names;
+  }, [alternatives]);
 
   const activeAlt =
     selectedAltIdx !== null && alternatives[selectedAltIdx]
@@ -384,61 +404,79 @@ export function AnimatedWalkthrough({
             ))}
           </div>
 
-          {/* 同盤面其他可行解法 */}
-          <details
-            className="meta-details alt-solutions-details"
-            open={altOpen}
-            onToggle={(e) => setAltOpen(e.currentTarget.open)}
-          >
-            <summary>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <GitBranch size={14} /> 探索本盤面其他可行解法（同盤面多路徑對比）
-              </span>
-            </summary>
-            <div className="meta-details-body">
-              {alternatives.length === 0 ? (
-                <p style={{ margin: '0.55rem 0 0', color: 'var(--text-muted)' }}>
-                  目前這個卡關盤面沒有偵測到其他進階解法。
-                </p>
-              ) : (
-                <div className="alt-solutions-list">
-                  <button
-                    type="button"
-                    className={`alt-solution-btn ${selectedAltIdx === null ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedAltIdx(null);
-                      setPhaseIdx(0);
-                      setPlaying(false);
-                    }}
-                  >
-                    <span className="alt-solution-tech">
-                      主解法：{TECHNIQUE_DOC_MAP[activeMilestone.step.techniqueId]?.nameZh ?? activeMilestone.step.techniqueId}
+          {/* 同盤面其他可行解法（顯眼琥珀卡片） */}
+          {alternatives.length > 0 && (
+            <div className={`alt-solutions-card ${altOpen ? 'open' : ''}`}>
+              <button
+                type="button"
+                className="alt-solutions-trigger"
+                aria-expanded={altOpen}
+                aria-controls="alt-solutions-panel"
+                onClick={() => setAltOpen((o) => !o)}
+              >
+                <div className="alt-solutions-trigger-main">
+                  <div className="alt-solutions-trigger-row">
+                    <GitBranch size={16} aria-hidden="true" />
+                    <span className="alt-solutions-title">探索本盤面其他可行解法</span>
+                    <span className="alt-solutions-count">
+                      另有 {alternatives.length} 種解法
                     </span>
-                    <span className="alt-solution-sum">{activeMilestone.step.summary}</span>
-                  </button>
-                  {alternatives.map((alt, idx) => {
-                    const altName =
-                      TECHNIQUE_DOC_MAP[alt.techniqueId]?.nameZh ?? alt.techniqueId;
-                    return (
-                      <button
-                        key={`${alt.techniqueId}-${idx}`}
-                        type="button"
-                        className={`alt-solution-btn ${selectedAltIdx === idx ? 'active' : ''}`}
-                        onClick={() => {
-                          setSelectedAltIdx(idx);
-                          setPhaseIdx(1);
-                          setPlaying(false);
-                        }}
-                      >
-                        <span className="alt-solution-tech">{altName}</span>
-                        <span className="alt-solution-sum">{alt.summary}</span>
-                      </button>
-                    );
-                  })}
+                  </div>
+                  <div className="alt-solutions-preview">
+                    亦可改用：{altTechNames.join('、')}
+                  </div>
+                </div>
+                <span className="alt-solutions-toggle">
+                  <span>{altOpen ? '收合' : '展開對比'}</span>
+                  {altOpen ? (
+                    <ChevronUp size={16} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={16} aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+
+              {altOpen && (
+                <div id="alt-solutions-panel" className="alt-solutions-body">
+                  <div className="alt-solutions-list">
+                    <button
+                      type="button"
+                      className={`alt-solution-btn ${selectedAltIdx === null ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedAltIdx(null);
+                        setPhaseIdx(0);
+                        setPlaying(false);
+                      }}
+                    >
+                      <span className="alt-solution-tech">
+                        主解法：{TECHNIQUE_DOC_MAP[activeMilestone.step.techniqueId]?.nameZh ?? activeMilestone.step.techniqueId}
+                      </span>
+                      <span className="alt-solution-sum">{activeMilestone.step.summary}</span>
+                    </button>
+                    {alternatives.map((alt, idx) => {
+                      const altName =
+                        TECHNIQUE_DOC_MAP[alt.techniqueId]?.nameZh ?? alt.techniqueId;
+                      return (
+                        <button
+                          key={`${alt.techniqueId}-${idx}`}
+                          type="button"
+                          className={`alt-solution-btn ${selectedAltIdx === idx ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedAltIdx(idx);
+                            setPhaseIdx(1);
+                            setPlaying(false);
+                          }}
+                        >
+                          <span className="alt-solution-tech">{altName}</span>
+                          <span className="alt-solution-sum">{alt.summary}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
-          </details>
+          )}
 
           {/* 可展開的原題 81 碼與前置歷程 */}
           <details className="meta-details">
