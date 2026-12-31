@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sudoku-academy-v6';
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'sudoku-academy-v7';
+const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
           return res;
         })
         .catch(() => caches.match('./index.html'))

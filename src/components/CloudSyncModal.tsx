@@ -36,7 +36,8 @@ export function CloudSyncModal({
     setGasUrl(url);
     setAdminPin(pin);
     if (!url.trim()) {
-      setStatus({ kind: 'info', text: '已清除雲端網址，目前為純本機模式。' });
+      setUrl(getGasUrl());
+      setStatus({ kind: 'info', text: '已恢復使用預設公開雲端網址。' });
       return;
     }
     if (!pin.trim()) {
@@ -105,41 +106,11 @@ export function CloudSyncModal({
       }
     >
       <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-        本平台採用「<strong>公開讀取＋管理口令寫入</strong>」機制：任何人皆可瀏覽雲端題庫；新增／刪除雲端題例時需驗證管理口令，口令僅儲存於您的 Google Apps Script 後端，不會出現在網頁原始碼中。
+        本平台已自動連線公開題庫，開啟即可瀏覽所有內建與雲端題例；您可隨時同步最新題庫，或透過 JSON 備份本機自訂題例。
       </p>
 
-      <div className="field">
-        <label htmlFor="gas-url-input">
-          <Cloud size={13} style={{ verticalAlign: 'middle' }} /> Google Apps Script 網頁應用程式網址
-        </label>
-        <input
-          id="gas-url-input"
-          className="input"
-          placeholder="https://script.google.com/macros/s/.../exec"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="admin-pin-input">
-          <KeyRound size={13} style={{ verticalAlign: 'middle' }} /> 管理口令（驗證成功後僅記於本機）
-        </label>
-        <input
-          id="admin-pin-input"
-          type="password"
-          className="input"
-          placeholder="輸入雲端寫入管理口令"
-          value={pin}
-          onChange={(e) => setPin(e.target.value)}
-        />
-      </div>
-
       <div className="player-controls">
-        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={handleSaveAndVerify}>
-          儲存並驗證口令
-        </button>
-        <button type="button" className="btn btn-sm" disabled={busy || !url.trim()} onClick={handleSync}>
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy || !url.trim()} onClick={handleSync}>
           <RefreshCw size={14} /> 立即同步雲端
         </button>
       </div>
@@ -176,6 +147,51 @@ export function CloudSyncModal({
           />
         </div>
       </div>
+
+      <details className="meta-details">
+        <summary>版主進階管理設定（管理口令與雲端網址）</summary>
+        <div
+          className="meta-details-body"
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.75rem' }}
+        >
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            採用「<strong>公開讀取＋管理口令寫入</strong>」機制：新增／刪除雲端題例與設定平台連結時需驗證管理口令，口令僅儲存於 Google Apps Script 後端，不會出現在網頁原始碼中。
+          </p>
+
+          <div className="field">
+            <label htmlFor="gas-url-input">
+              <Cloud size={13} style={{ verticalAlign: 'middle' }} /> Google Apps Script 網頁應用程式網址
+            </label>
+            <input
+              id="gas-url-input"
+              className="input"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="admin-pin-input">
+              <KeyRound size={13} style={{ verticalAlign: 'middle' }} /> 管理口令（驗證成功後僅記於本機）
+            </label>
+            <input
+              id="admin-pin-input"
+              type="password"
+              className="input"
+              placeholder="輸入雲端寫入管理口令"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+            />
+          </div>
+
+          <div className="player-controls">
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={handleSaveAndVerify}>
+              儲存並驗證口令
+            </button>
+          </div>
+        </div>
+      </details>
     </NativeDialog>
   );
 }

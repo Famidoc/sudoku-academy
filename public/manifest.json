@@ -1,7 +1,7 @@
 {
   "name": "數獨解題學院 — Sudoku Academy",
   "short_name": "數獨學院",
-  "description": "7 大分類、27 種由淺至深的數獨解題技巧動態圖解與互動練習 PWA",
+  "description": "7 大分類、30 種由淺至深的數獨解題技巧動態圖解與互動練習 PWA",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F8F4EC",

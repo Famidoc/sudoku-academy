@@ -258,16 +258,21 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
 
   const handleHint = () => {
     if (!showOverlayHint) {
+      const nextLevel: 1 | 2 | 3 = 1;
       setShowOverlayHint(true);
-      setHintLevel(1);
+      setHintLevel(nextLevel);
+      const phase = activeStep.phases[0];
+      setFeedback({ kind: 'info', text: `提示 ${nextLevel}/3：${phase.description}` });
     } else if (hintLevel < 3) {
-      setHintLevel((l) => (l + 1) as 1 | 2 | 3);
+      const nextLevel = (hintLevel + 1) as 1 | 2 | 3;
+      setHintLevel(nextLevel);
+      const phase = activeStep.phases[Math.min(nextLevel - 1, activeStep.phases.length - 1)];
+      setFeedback({ kind: 'info', text: `提示 ${nextLevel}/3：${phase.description}` });
     } else {
       setShowOverlayHint(false);
       setHintLevel(1);
+      setFeedback({ kind: 'info', text: '已關閉盤面圖解提示，可繼續嘗試或再點一次重新查看。' });
     }
-    const phase = activeStep.phases[Math.min(hintLevel - 1, 2)];
-    setFeedback({ kind: 'info', text: `提示 ${hintLevel}/3：${phase.description}` });
   };
 
   const errorCells = new Set<number>();
@@ -406,7 +411,7 @@ export function InteractivePractice({ example, title }: InteractivePracticeProps
           )}
 
         <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          鍵盤快捷鍵：方向鍵移動格位、`1–9` 填寫／切換候選數、`N` 切換筆記模式、`Backspace` 清除。
+          鍵盤快捷鍵：方向鍵移動格位、<code>1–9</code> 填寫／切換候選數、<code>N</code> 切換筆記模式、<code>Backspace</code> 清除。
         </p>
       </div>
     </div>

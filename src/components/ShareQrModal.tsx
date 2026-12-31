@@ -12,9 +12,26 @@ interface ShareQrModalProps {
 export function ShareQrModal({ open, onClose }: ShareQrModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [includeCurrentPage, setIncludeCurrentPage] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setIncludeCurrentPage(false);
+      setCopied(false);
+    }
+  }, [open]);
+
+  const canonicalUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : '';
+  const currentPageUrl =
+    typeof window !== 'undefined' ? window.location.href : '';
+  const hasSpecificTarget = Boolean(
+    typeof window !== 'undefined' && (window.location.search || window.location.hash)
+  );
   const shareUrl =
-    typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
+    includeCurrentPage && hasSpecificTarget ? currentPageUrl : canonicalUrl;
 
   useEffect(() => {
     if (!open || !shareUrl) return;
@@ -34,7 +51,21 @@ export function ShareQrModal({ open, onClose }: ShareQrModalProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // ignore
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } catch {
+        // ignore
+      }
     }
   };
 
@@ -128,6 +159,30 @@ export function ShareQrModal({ open, onClose }: ShareQrModalProps) {
         </button>
       }
     >
+      {hasSpecificTarget && (
+        <div
+          className="puzzle-pills"
+          role="group"
+          aria-label="選擇分享網址範圍"
+          style={{ justifyContent: 'center' }}
+        >
+          <button
+            type="button"
+            className={`pill-btn ${!includeCurrentPage ? 'active' : ''}`}
+            onClick={() => setIncludeCurrentPage(false)}
+          >
+            分享學院首頁網址
+          </button>
+          <button
+            type="button"
+            className={`pill-btn ${includeCurrentPage ? 'active' : ''}`}
+            onClick={() => setIncludeCurrentPage(true)}
+          >
+            分享目前技巧／例題
+          </button>
+        </div>
+      )}
+
       <div className="qr-preview-box">
         {qrDataUrl ? (
           <img src={qrDataUrl} alt="數獨解題學院網址 QR Code" />

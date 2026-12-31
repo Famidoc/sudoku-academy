@@ -82,7 +82,7 @@ export function AddPuzzleModal({
       if (!getAdminPin()) {
         setSaveMsg({
           ok: false,
-          text: '請先在右上角「雲端設定」輸入管理口令後，再儲存到雲端（或先點「僅存本機」）。',
+          text: '請先在右上角「雲端同步」輸入管理口令後，再儲存到雲端（或先點「僅存本機」）。',
         });
         return;
       }
