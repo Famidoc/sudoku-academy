@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Cloud, HelpCircle, Menu, Moon, QrCode, Sun } from 'lucide-react';
-import { APP_ATTRIBUTION, APP_TITLE } from './config/cloud';
+import { APP_ATTRIBUTION } from './config/cloud';
 import { TECHNIQUE_DOCS, TECHNIQUE_DOC_MAP } from './data/techniques';
 import { BUILT_IN_PUZZLES } from './data/verifiedPuzzles';
 import type { CustomPuzzleItem, TechniqueId } from './engine/types';
@@ -303,12 +303,14 @@ export function App() {
             aria-label="開啟技巧目錄"
             onClick={() => setSidebarOpen(true)}
           >
-            <Menu size={19} />
+            <Menu size={19} aria-hidden="true" />
           </button>
           <div className="brand">
             <img src="./icon.svg" alt="" className="brand-mark" />
-            <div>
-              <h1 className="brand-title">{APP_TITLE}</h1>
+            <div className="brand-text">
+              <h1 className="brand-title">
+                數獨解題學院<span className="brand-title-en"> — Sudoku Academy</span>
+              </h1>
               <p className="brand-sub">7 大分類 · 30 種大師級技巧 · 嚴格邏輯驗證</p>
             </div>
           </div>
@@ -319,9 +321,10 @@ export function App() {
             type="button"
             className="btn btn-sm"
             onClick={() => setHelpModalOpen(true)}
+            aria-label="使用說明"
             title="使用說明與操作指南"
           >
-            <HelpCircle size={16} />
+            <HelpCircle size={16} aria-hidden="true" />
             <span className="btn-label-desktop">使用說明</span>
           </button>
 
@@ -329,9 +332,10 @@ export function App() {
             type="button"
             className="btn btn-sm"
             onClick={() => setCloudModalOpen(true)}
+            aria-label="雲端同步"
             title="雲端同步與題庫備份"
           >
-            <Cloud size={16} />
+            <Cloud size={16} aria-hidden="true" />
             <span className="btn-label-desktop">雲端同步</span>
           </button>
 
@@ -339,9 +343,10 @@ export function App() {
             type="button"
             className="btn btn-sm"
             onClick={() => setQrModalOpen(true)}
+            aria-label="QR 分享"
             title="分享網址 QR Code"
           >
-            <QrCode size={16} />
+            <QrCode size={16} aria-hidden="true" />
             <span className="btn-label-desktop">QR 分享</span>
           </button>
 
@@ -352,7 +357,7 @@ export function App() {
             aria-label={theme === 'dark' ? '切換為日間書房模式' : '切換為夜間書房模式'}
             title={theme === 'dark' ? '日間書房模式' : '夜間書房模式'}
           >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
         </div>
       </header>

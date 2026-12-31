@@ -165,34 +165,49 @@ export function AicGuideModal({
         <h2 className="card-heading" style={{ fontSize: '0.98rem', marginBottom: '0.55rem' }}>
           <Link2 size={17} /> 一、強鏈（=）vs 弱鏈（-）核心定義
         </h2>
+        <p className="aic-lead">
+          這裡的 A、B 各自代表「某一格填某個數字」（一個候選數，例如 R1C2 填 7）。強與弱的差別在於「是不是剛好只剩 2 個選擇」：
+        </p>
         <div className="aic-compare-grid">
           <div className="aic-link-box strong">
             <div className="aic-link-box-title">
-              <span className="eureka-strong">=</span> 強鏈 Strong Link（至少一真）
+              <span className="eureka-strong">=</span> 強鏈 Strong Link（至少一真｜非此即彼）
             </div>
             <p>
-              <strong>「如果 A 是假，B 必然是真。」</strong>只有兩種來源：
+              <strong>「如果 A 不是（假），B 必定是（真）。」</strong>沒有第三個選擇，只出現在兩種情況：
             </p>
             <ul className="guide-list" style={{ marginTop: '0.3rem' }}>
-              <li><strong>區域共軛對</strong>：同行／列／宮裡某數字只剩 2 格。</li>
-              <li><strong>雙值格內</strong>：某格只剩 2 個候選數。</li>
+              <li>
+                <strong>區域共軛對（同區只剩 2 格）</strong>：同行／列／宮裡，某數字只剩 <strong>2 格</strong>能填。
+                <span className="aic-example">例：第 1 行只有兩格能填 7，這格不是 7，另一格必定是 7。</span>
+              </li>
+              <li>
+                <strong>雙值格內（同格只剩 2 數）</strong>：某一格裡只剩 <strong>2 個候選數</strong>。
+                <span className="aic-example">例：某格只有 {'{4, 9}'}，不是 4 就必定是 9。</span>
+              </li>
             </ul>
           </div>
           <div className="aic-link-box weak">
             <div className="aic-link-box-title">
-              <span className="eureka-weak">-</span> 弱鏈 Weak Link（至多一真）
+              <span className="eureka-weak">-</span> 弱鏈 Weak Link（至多一真｜有你沒我）
             </div>
             <p>
-              <strong>「如果 A 是真，B 必然是假。」</strong>兩者互見即成立：
+              <strong>「如果 A 是（真），B 必定不是（假）。」</strong>只要會互相衝突（2 個以上都算）：
             </p>
             <ul className="guide-list" style={{ marginTop: '0.3rem' }}>
-              <li><strong>同區互見同數</strong>：同行／列／宮內兩個含同數的格。</li>
-              <li><strong>同格異數</strong>：同一格裡的任意兩個候選數。</li>
+              <li>
+                <strong>同區互見同數（同區任 2 格）</strong>：同行／列／宮裡，任意兩格都有同一個數字。
+                <span className="aic-example">例：同行有 3 格能填 7，任挑兩格，其中一格填 7，另一格就不能填 7（但不是 7 時不保證另一格是 7）。</span>
+              </li>
+              <li>
+                <strong>同格異數（同格任 2 數）</strong>：同一格裡的任意兩個不同候選數。
+                <span className="aic-example">例：某格有 {'{4, 7, 9}'}，填了 4 就不能填 9（但不是 4 時還可能是 7）。</span>
+              </li>
             </ul>
           </div>
         </div>
         <p className="aic-rule-tip">
-          <strong>鐵律「強可代弱」：</strong>強鏈同時保證「不能兩者皆假」與「不能兩者皆真」，因此在鏈中需要弱鏈（<code>-</code>）的位置，隨時都能拿強鏈來充當！
+          <strong>鐵律「強可代弱」：</strong>強鏈同時保證「不能兩者皆假」與「不能兩者皆真」（只剩 2 選 1 時，A 為真同樣會讓 B 為假），因此在鏈中需要弱鏈（<code>-</code>）的位置，隨時都能拿強鏈來充當；但反過來，3 個以上的弱鏈不能當強鏈用！
         </p>
       </section>
 
@@ -211,7 +226,7 @@ export function AicGuideModal({
           <div className="aic-proof-step end">終點 D 必為<strong>真</strong></div>
         </div>
         <p style={{ margin: '0.55rem 0 0', fontSize: '0.87rem' }}>
-          結論：不論現實如何，<strong>起點 A 與終點 D 不可能同時為假（至少有一端必為真）</strong>！就像多米諾骨牌一樣，只要嚴格「強開頭、強結尾、中間強弱交替」，整條推演就滴水不漏。
+          結論：不管現實如何，<strong>起點 A 與終點 D 不可能同時為假（至少有一端必為真）</strong>！就像骨牌一樣，只要嚴格「強開頭、強結尾、中間強弱交替」，這條「首尾至少一真」的鐵則就滴水不漏。
         </p>
       </section>
 
@@ -222,20 +237,25 @@ export function AicGuideModal({
         </h2>
         <div className="aic-forms-grid">
           <div className="aic-form-item">
-            <strong>AIC Type 1（首尾同數）</strong>
-            <span>兩端都是同一個數字 d，刪除同時看見兩端的所有外部 d。</span>
+            <strong>AIC Type 1（首尾同數｜刪第三格）</strong>
+            <span>兩端都是同一個數字（例：格1 填 <code>3</code> 或 格2 填 <code>3</code>，至少一真）。</span>
+            <span className="aic-form-rule">👉 凡是同時看見格1 與格2 的其他格，裡面的 3 全部刪除。</span>
           </div>
           <div className="aic-form-item">
-            <strong>AIC Type 2（首尾異數互見）</strong>
-            <span>兩端是 (a)格1 與 (b)格2 且互見：直接刪對方的候選數；若同格則刪其餘數。</span>
+            <strong>AIC Type 2（首尾異數互見｜兩端互刪）</strong>
+            <span>兩端是不同數字（例：格1 填 <code>3</code> 或 格2 填 <code>7</code>，至少一真），且格1 與格2 本身互見。</span>
+            <span className="aic-form-rule">👉 不同格：兩格互相刪掉對方的數字（格1 刪 7、格2 刪 3，無論哪端成真都會衝突）。</span>
+            <span className="aic-form-rule">👉 同一格：首尾回到同一格，鎖定「不是 3 就是 7」，刪掉該格其餘所有數字。</span>
           </div>
           <div className="aic-form-item">
-            <strong>Continuous Loop（連續環）</strong>
-            <span>首尾再用弱鏈接起來成環，環上所有弱鏈升格為強鏈，一擊掃蕩多處！</span>
+            <strong>Continuous Loop（連續環｜全線升強）</strong>
+            <span>首尾剛好又能用一條弱鏈接起來閉合成環，整圈變成「單雙格交替必真」。</span>
+            <span className="aic-form-rule">👉 環上所有弱鏈自動升格為強鏈，可一次刪除所有弱鏈共見處的外部候選數與多餘雜質數。</span>
           </div>
           <div className="aic-form-item">
-            <strong>Grouped AIC（群組鏈）</strong>
-            <span>同宮同行／同列的 2～3 格打包成整體節點，突破單格限制。</span>
+            <strong>Grouped AIC（群組鏈｜打包當一格）</strong>
+            <span>同宮且排在同一行／同列的 2～3 格同數候選，打包視為一個「大節點」。</span>
+            <span className="aic-form-rule">👉 把整個群組當成單一節點接入強弱鏈，突破「只能用單格」的限制。</span>
           </div>
         </div>
       </section>

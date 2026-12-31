@@ -130,6 +130,7 @@ html {
   color: var(--text-main);
   accent-color: var(--accent-primary);
   line-height: 1.65;
+  scroll-padding-top: 4.5rem;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -161,10 +162,11 @@ select {
   top: 0;
   z-index: 30;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 1.15rem;
+  gap: 0.35rem 0.4rem;
+  padding: 0.5rem max(0.55rem, env(safe-area-inset-right, 0px)) 0.5rem max(0.55rem, env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -173,33 +175,41 @@ select {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  flex: 1 1 auto;
+  gap: 0.38rem;
   min-width: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.brand-text {
   min-width: 0;
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 7px;
 }
 
 .brand-title {
   font-family: var(--font-serif);
-  font-size: 1.12rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: balance;
+}
+
+.brand-title-en {
+  display: none;
 }
 
 .brand-sub {
@@ -209,17 +219,60 @@ select {
   display: none;
 }
 
-@media (min-width: 640px) {
-  .brand-sub {
-    display: block;
-  }
-}
-
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.25rem;
   flex: none;
+}
+
+@media (max-width: 639px) {
+  .mobile-menu-btn {
+    padding: 0.35rem 0.38rem;
+  }
+
+  .topbar-actions .btn-sm {
+    padding: 0.34rem 0.38rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .topbar {
+    gap: 0.75rem;
+    padding: 0.7rem 1.15rem;
+  }
+
+  .topbar-left {
+    gap: 0.65rem;
+  }
+
+  .brand {
+    gap: 0.6rem;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .brand-title {
+    font-size: 1.12rem;
+  }
+
+  .brand-sub {
+    display: block;
+  }
+
+  .topbar-actions {
+    gap: 0.45rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .brand-title-en {
+    display: inline;
+  }
 }
 
 .icon-btn,
@@ -1124,6 +1177,7 @@ dialog:modal {
   width: min(760px, calc(100vw - 24px));
   max-height: min(90dvh, 880px);
   padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
@@ -1146,13 +1200,15 @@ dialog::backdrop {
 .dialog-inner {
   display: flex;
   flex-direction: column;
-  max-height: min(90dvh, 880px);
+  max-height: calc(min(90dvh, 880px) - 2px);
+  min-height: 0;
 }
 
 .dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: none;
   gap: 0.75rem;
   padding: 0.95rem 1.2rem;
   border-bottom: 1px solid var(--border);
@@ -1165,7 +1221,9 @@ dialog::backdrop {
 }
 
 .dialog-body {
-  padding: 1.1rem 1.2rem;
+  padding: 1rem 1.05rem;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1176,6 +1234,7 @@ dialog::backdrop {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  flex: none;
   gap: 0.5rem;
   padding: 0.85rem 1.2rem;
   border-top: 1px solid var(--border);
@@ -1797,9 +1856,23 @@ dialog::backdrop {
 }
 
 /* AIC 統一地圖彈窗內部元件 */
+.aic-lead {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.aic-example {
+  display: block;
+  margin-top: 0.14rem;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .aic-compare-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 0.65rem;
 }
 
@@ -1874,7 +1947,7 @@ dialog::backdrop {
 
 .aic-forms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 0.55rem;
 }
 
@@ -1897,6 +1970,12 @@ dialog::backdrop {
 .aic-form-item span {
   color: var(--text-muted);
   line-height: 1.48;
+}
+
+.aic-form-item .aic-form-rule {
+  color: var(--text-main);
+  font-weight: 500;
+  margin-top: 0.15rem;
 }
 
 /* 響應式表格（遵循 Modern Web Guidance: sticky + @container 堆疊卡片） */
