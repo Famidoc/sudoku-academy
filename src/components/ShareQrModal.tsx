@@ -63,7 +63,7 @@ export function ShareQrModal({ open, onClose }: ShareQrModalProps) {
 
     ctx.fillStyle = '#665D50';
     ctx.font = '20px "Noto Sans TC", sans-serif';
-    ctx.fillText('Sudoku Academy · 27 種大師級技巧動態圖解', 360, 150);
+    ctx.fillText('Sudoku Academy · 30 種大師級技巧動態圖解', 360, 150);
 
     // White box for QR
     ctx.fillStyle = '#FFFFFF';
@@ -107,7 +107,7 @@ export function ShareQrModal({ open, onClose }: ShareQrModalProps) {
     try {
       await navigator.share({
         title: APP_TITLE,
-        text: '7 大分類、27 種由淺至深的數獨解題技巧動態圖解與互動練習！',
+        text: '7 大分類、30 種由淺至深的數獨解題技巧動態圖解與互動練習！',
         url: shareUrl,
       });
     } catch {

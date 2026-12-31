@@ -18,6 +18,7 @@ import {
   popcount,
   sees,
 } from '../board';
+import { formatEurekaChain } from '../eureka';
 import type { BoardState, CellDigit, ChainLink, FocusCell, SolveStep } from '../types';
 
 function getStrongLinksForDigit(state: BoardState, digit: number): Array<{ a: number; b: number; houseId: number }> {
@@ -78,6 +79,16 @@ export function detectSkyscraper(state: BoardState): SolveStep | null {
               if (elims.length === 0) continue;
 
               const baseLineIdx = crossIdx(b1);
+              const eureka = formatEurekaChain(
+                [
+                  { cells: [r1], digit: d },
+                  { cells: [b1], digit: d },
+                  { cells: [b2], digit: d },
+                  { cells: [r2], digit: d },
+                ],
+                ['strong', 'weak', 'strong'],
+                elims
+              );
               return {
                 techniqueId: 'skyscraper',
                 summary: `數字 ${d} 在第 ${p1.idx + 1}、${p2.idx + 1} ${lineLabel}構成摩天樓，樓頂 ${formatCells([r1, r2])} 共見處刪除 ${d}`,
@@ -101,6 +112,7 @@ export function detectSkyscraper(state: BoardState): SolveStep | null {
                   { fromCell: b1, fromDigit: d, toCell: b2, toDigit: d, type: 'weak' },
                   { fromCell: b2, fromDigit: d, toCell: r2, toDigit: d, type: 'strong' },
                 ],
+                eureka,
                 phases: [
                   {
                     title: `尋找兩條只有兩個 ${d} 的${lineLabel}`,
@@ -170,6 +182,16 @@ export function detectTwoStringKite(state: BoardState): SolveStep | null {
             );
             if (elims.length === 0) continue;
 
+            const eureka = formatEurekaChain(
+              [
+                { cells: [rOut], digit: d },
+                { cells: [rIn], digit: d },
+                { cells: [cIn], digit: d },
+                { cells: [cOut], digit: d },
+              ],
+              ['strong', 'weak', 'strong'],
+              elims
+            );
             return {
               techniqueId: 'two-string-kite',
               summary: `數字 ${d} 以第 ${rp.idx + 1} 行與第 ${cp.idx + 1} 列於第 ${bridgeBox + 1} 宮結成雙線風箏，刪除 ${formatCells([rOut, cOut])} 共見處的 ${d}`,
@@ -193,6 +215,7 @@ export function detectTwoStringKite(state: BoardState): SolveStep | null {
                 { fromCell: rIn, fromDigit: d, toCell: cIn, toDigit: d, type: 'weak' },
                 { fromCell: cIn, fromDigit: d, toCell: cOut, toDigit: d, type: 'strong' },
               ],
+              eureka,
               phases: [
                 {
                   title: `鎖定一組行強鏈與一組列強鏈（數字 ${d}）`,
@@ -442,6 +465,11 @@ export function detectXChain(state: BoardState): SolveStep | null {
               role: idx === 0 || idx === path.length - 1 ? 'wing' : idx % 2 === 0 ? 'colorA' : 'colorB',
               digits: [d],
             }));
+            const eureka = formatEurekaChain(
+              path.map((cell) => ({ cells: [cell], digit: d })),
+              links.map((lk) => (lk.type === 'strong' ? 'strong' : 'weak')),
+              elims
+            );
             found = {
               techniqueId: 'x-chain',
               summary: `單數鏈 (${d})：${path.map(formatCell).join(' — ')}，刪除首尾共見格的 ${d}`,
@@ -452,6 +480,7 @@ export function detectXChain(state: BoardState): SolveStep | null {
               focusRegions: [],
               focusCells,
               links,
+              eureka,
               phases: [
                 {
                   title: `起點出發：假設 ${formatCell(start)} 不是 ${d}`,
@@ -558,6 +587,16 @@ export function detectXYChain(state: BoardState): SolveStep | null {
               role: idx === 0 || idx === pathCells.length - 1 ? 'wing' : 'base',
               digits: maskToDigits(state.candidates[cell]),
             }));
+            const eurekaNodes: Array<{ cells: number[]; digit: number }> = [];
+            const eurekaLinks: Array<'strong' | 'weak'> = [];
+            for (let k = 0; k < pathCells.length; k++) {
+              const [fromD, toD] = pathDigits[k];
+              if (k > 0) eurekaLinks.push('weak');
+              eurekaNodes.push({ cells: [pathCells[k]], digit: fromD });
+              eurekaLinks.push('strong');
+              eurekaNodes.push({ cells: [pathCells[k]], digit: toD });
+            }
+            const eureka = formatEurekaChain(eurekaNodes, eurekaLinks, elims);
             found = {
               techniqueId: 'xy-chain',
               summary: `雙值鏈（${pathCells.length} 格）：${pathCells.map(formatCell).join(' → ')}，刪除首尾共見格的 ${targetDigit}`,
@@ -568,6 +607,7 @@ export function detectXYChain(state: BoardState): SolveStep | null {
               focusRegions: [],
               focusCells,
               links,
+              eureka,
               phases: [
                 {
                   title: `從雙值格 ${formatCell(start)} 出發`,

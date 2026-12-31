@@ -24,7 +24,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           <BookOpen size={17} /> 一、學習路線與目錄導覽
         </h2>
         <ul className="guide-list">
-          <li>左側目錄將 <strong>27 種解題技巧</strong>依難度分為 <strong>7 大分類</strong>（<code>01</code> 基礎入門 → <code>27</code> 近鎖定集合），手機版可點左上角選單按鈕開啟抽屜。</li>
+          <li>左側目錄將 <strong>30 種解題技巧</strong>依難度分為 <strong>7 大分類</strong>（<code>01</code> 基礎入門 → <code>30</code> 近鎖定集合），第 7 類上方亦提供「<strong>強弱鏈與 AIC 統一地圖</strong>」心法導讀，手機版可點左上角選單按鈕開啟抽屜。</li>
           <li>上方搜尋框可快速過濾中文名稱、英文名稱或編號；每頁右上角可點擊「<strong>標記已學會</strong>」追蹤個人進度（自動儲存在本機）。</li>
           <li>每種技巧分頁都包含三大教學重點：<strong>使用方法與常見誤區</strong>、<strong>如何發掘適用時機</strong>、<strong>標準解題步驟 SOP</strong>。</li>
         </ul>
@@ -35,7 +35,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           <Gamepad2 size={17} /> 二、雙模式工作台操作指南
         </h2>
         <ul className="guide-list">
-          <li><strong>模式 A：分步動態圖解</strong> — 從無標記的「<strong>步驟 0：全盤觀察</strong>」開始，讓您先自行掃描盤面尋找突破點；再循序展開步驟 1～4（步驟 1 亮起關鍵區域／樞紐格／起點或矩形框，步驟 2 展開連線與關係，步驟 3 標示刪除／填入，步驟 4 呈現套用後成果），可切換自動播放與速度。</li>
+          <li><strong>模式 A：分步動態圖解</strong> — 從無標記的「<strong>步驟 0：全盤觀察</strong>」開始，讓您先自行掃描盤面尋找突破點；再循序展開步驟 1～4（步驟 1 亮起關鍵區域／樞紐格／起點或矩形框，步驟 2 展開連線與關係，步驟 3 標示刪除／填入，步驟 4 呈現套用後成果），可切換自動播放與速度。鏈翼與 AIC 類技巧另支援「<strong>中文白話 ＋ 彩色 Eureka 鏈式記法</strong>」雙軌對照。</li>
           <li><strong>模式 B：親自互動練習</strong> — 可自由選擇「<strong>從關鍵卡關盤面挑戰</strong>」（專練本技巧）或「<strong>從 81 碼開局完整挑戰</strong>」。點擊「<strong>給一步提示</strong>」可循序取得 3 層提示，「<strong>檢查本技巧突破</strong>」會即時驗證您的填數或刪減。</li>
           <li><strong>鍵盤快捷鍵</strong>：<code>↑↓←→</code> 移動格位、<code>1–9</code> 填寫／切換候選數、<code>N</code> 切換「填數／候選數筆記」模式、<code>Backspace</code> 清除。</li>
         </ul>

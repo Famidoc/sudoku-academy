@@ -10,6 +10,7 @@ import {
   maskToDigits,
   popcount,
 } from '../board';
+import { formatEurekaChain } from '../eureka';
 import type { BoardState, SolveStep } from '../types';
 
 export function detectAllXYWings(state: BoardState, limit = 4): SolveStep[] {
@@ -56,6 +57,19 @@ export function detectAllXYWings(state: BoardState, limit = 4): SolveStep[] {
         seen.add(key);
         const d1 = maskToDigits(m1);
         const d2 = maskToDigits(needForW2);
+        const other1 = shared1 === x ? y : x;
+        const eureka = formatEurekaChain(
+          [
+            { cells: [w1], digit: z },
+            { cells: [w1], digit: shared1 },
+            { cells: [pivot], digit: shared1 },
+            { cells: [pivot], digit: other1 },
+            { cells: [w2], digit: other1 },
+            { cells: [w2], digit: z },
+          ],
+          ['strong', 'weak', 'strong', 'weak', 'strong'],
+          elims
+        );
         results.push({
           techniqueId: 'xy-wing',
           summary: `樞紐 ${formatCell(pivot)}{${x},${y}} 連接翼格 ${formatCell(w1)}{${d1.join(',')}} 與 ${formatCell(w2)}{${d2.join(',')}}，刪除共見格的 ${z}`,
@@ -73,6 +87,7 @@ export function detectAllXYWings(state: BoardState, limit = 4): SolveStep[] {
             { fromCell: pivot, fromDigit: shared1, toCell: w1, toDigit: shared1, type: 'weak' },
             { fromCell: pivot, fromDigit: shared1 === x ? y : x, toCell: w2, toDigit: shared1 === x ? y : x, type: 'weak' },
           ],
+          eureka,
           phases: [
             {
               title: `鎖定雙值樞紐格 ${formatCell(pivot)}`,
@@ -253,6 +268,18 @@ export function detectAllWWings(state: BoardState, limit = 4): SolveStep[] {
 
             seen.add(key);
             const [linkA, linkB] = pair1;
+            const eureka = formatEurekaChain(
+              [
+                { cells: [c1], digit: elimDigit },
+                { cells: [c1], digit: linkDigit },
+                { cells: [linkA], digit: linkDigit },
+                { cells: [linkB], digit: linkDigit },
+                { cells: [c2], digit: linkDigit },
+                { cells: [c2], digit: elimDigit },
+              ],
+              ['strong', 'weak', 'strong', 'weak', 'strong'],
+              elims
+            );
             results.push({
               techniqueId: 'w-wing',
               summary: `雙值格 ${formatCell(c1)}、${formatCell(c2)}{${a},${b}} 透過 ${h.label} 的 ${linkDigit} 強鏈相連，刪除共見格的 ${elimDigit}`,
@@ -272,6 +299,7 @@ export function detectAllWWings(state: BoardState, limit = 4): SolveStep[] {
                 { fromCell: linkA, fromDigit: linkDigit, toCell: linkB, toDigit: linkDigit, type: 'strong' },
                 { fromCell: linkB, fromDigit: linkDigit, toCell: c2, toDigit: linkDigit, type: 'weak' },
               ],
+              eureka,
               phases: [
                 {
                   title: `尋找相同的雙值格 {${a},${b}}`,

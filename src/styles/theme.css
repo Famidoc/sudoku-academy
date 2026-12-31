@@ -1587,3 +1587,499 @@ dialog::backdrop {
   width: 100%;
   justify-content: center;
 }
+
+/* ======================================================
+   AIC 統一視角小卡、Eureka 鏈式記法條、導讀入口與統一地圖彈窗
+   ====================================================== */
+
+.nav-guide-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.48rem 0.62rem;
+  margin-bottom: 0.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed color-mix(in srgb, var(--accent-primary) 55%, var(--border));
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.nav-guide-btn:hover {
+  border-style: solid;
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 16%, var(--bg-surface));
+}
+
+.nav-guide-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.nav-guide-badge {
+  flex: none;
+  padding: 0.06rem 0.42rem;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--accent-primary);
+  color: var(--accent-primary-ink);
+}
+
+/* AIC 統一視角小卡 */
+.aic-perspective-card {
+  margin-bottom: 1.15rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, var(--border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary-soft) 72%, var(--bg-surface)), var(--bg-surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.aic-perspective-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+.aic-perspective-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent-primary);
+}
+
+.aic-perspective-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.aic-perspective-badge {
+  padding: 0.1rem 0.52rem;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 25%, transparent);
+}
+
+.aic-perspective-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.aic-perspective-summary {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  line-height: 1.6;
+}
+
+.aic-perspective-pattern {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+/* Eureka 彩色鏈式記法條 */
+.eureka-bar {
+  margin-top: 0.7rem;
+  padding: 0.58rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.eureka-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.eureka-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.eureka-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.eureka-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.eureka-icon-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.eureka-icon-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.eureka-code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  word-break: break-word;
+  color: var(--text-main);
+}
+
+.eureka-strong {
+  color: var(--accent-primary);
+  font-weight: 800;
+}
+
+.eureka-weak {
+  color: var(--accent-amber);
+  font-weight: 800;
+}
+
+.eureka-group {
+  display: inline-block;
+  padding: 0 0.24rem;
+  border-radius: 4px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.eureka-arrow,
+.eureka-elim {
+  color: var(--accent-danger);
+  font-weight: 800;
+}
+
+/* AIC 統一地圖彈窗內部元件 */
+.aic-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+
+.aic-link-box {
+  padding: 0.7rem 0.82rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  font-size: 0.84rem;
+}
+
+.aic-link-box p {
+  margin: 0.25rem 0 0;
+}
+
+.aic-link-box.strong {
+  border-left: 4px solid var(--accent-primary);
+}
+
+.aic-link-box.weak {
+  border-left: 4px solid var(--accent-amber);
+}
+
+.aic-link-box-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.aic-rule-tip {
+  margin: 0.65rem 0 0;
+  padding: 0.5rem 0.72rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-primary-soft);
+  color: var(--text-main);
+  font-size: 0.84rem;
+}
+
+.aic-proof-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.aic-proof-step {
+  padding: 0.28rem 0.58rem;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 0.8rem;
+}
+
+.aic-proof-step.end {
+  border-color: var(--accent-success);
+  background: var(--accent-success-soft);
+  color: var(--accent-success);
+}
+
+.aic-proof-arrow {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.aic-forms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.55rem;
+}
+
+.aic-form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  font-size: 0.82rem;
+}
+
+.aic-form-item strong {
+  color: var(--accent-primary);
+  font-size: 0.85rem;
+}
+
+.aic-form-item span {
+  color: var(--text-muted);
+  line-height: 1.48;
+}
+
+/* 響應式表格（遵循 Modern Web Guidance: sticky + @container 堆疊卡片） */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(440px, 70vh);
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.table-wrapper:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.aic-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+}
+
+.aic-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.aic-table thead th {
+  padding: 0.52rem 0.68rem;
+  text-align: left;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.aic-table tbody th,
+.aic-table tbody td {
+  padding: 0.5rem 0.68rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.aic-table tbody tr:last-child th,
+.aic-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.aic-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.aic-table-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.3rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.aic-table-jump:hover {
+  background: var(--accent-primary-soft);
+}
+
+.aic-table-jump:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.aic-skeleton {
+  display: inline-block;
+  padding: 0.1rem 0.38rem;
+  border-radius: 5px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.aic-family-table {
+  --label-2: "定位";
+  --label-3: "鏈式骨架";
+}
+
+.aic-eureka-table {
+  --label-2: "含義";
+  --label-3: "說明／範例";
+}
+
+@container (width < 580px) {
+  .aic-table,
+  .aic-table thead,
+  .aic-table tbody,
+  .aic-table tr,
+  .aic-table th,
+  .aic-table td {
+    display: block;
+  }
+
+  .aic-table thead {
+    display: none;
+  }
+
+  .aic-table tbody tr {
+    margin: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .aic-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .aic-table tbody td {
+    border-bottom: 1px dashed var(--border);
+    white-space: normal;
+  }
+
+  .aic-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .aic-table tbody td:nth-child(2)::before {
+    content: var(--label-2) "：";
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .aic-table tbody td:nth-child(3)::before {
+    content: var(--label-3) "：";
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .aic-skeleton {
+    white-space: normal;
+    word-break: break-word;
+  }
+}
+
+.eureka-demo-box {
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+}
+
+.eureka-demo-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.eureka-demo-desc {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-main);
+  line-height: 1.55;
+}

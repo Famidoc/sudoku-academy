@@ -14,9 +14,15 @@ export interface LegendItem {
   style?: 'solid' | 'dashed' | 'circle' | 'box';
 }
 
+export interface AicPerspectiveMeta {
+  roleBadge: string;
+  pattern: string;
+  summary: string;
+}
+
 export interface TechniqueDoc {
   id: TechniqueId;
-  number: string; // '01'..'27'
+  number: string; // '01'..'30'
   categoryId: TechniqueCategoryId;
   nameZh: string;
   nameEn: string;
@@ -27,6 +33,7 @@ export interface TechniqueDoc {
   howToSpot: string[];
   steps: string[];
   legend: LegendItem[];
+  aicPerspective?: AicPerspectiveMeta;
 }
 
 export const TECHNIQUE_CATEGORIES: TechniqueCategoryMeta[] = [
@@ -453,6 +460,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '覆蓋線（Cover）刪除區', style: 'box' },
       { color: 'var(--accent-danger)', label: '覆蓋線上被刪除之候選數', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '彩蛋視角：4 節點同數連續環',
+      pattern: '-(d)A = (d)B - (d)C = (d)D-',
+      summary: 'X-Wing 其實是全世界最迷你的 AIC 連續環！兩條基底強鏈加上兩條覆蓋弱鏈首尾閉合，讓覆蓋線上的其他候選數一次清空。',
+    },
   },
   {
     id: 'swordfish',
@@ -579,6 +591,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-primary)', label: '兩翼格 Wings {x,z} / {y,z}', style: 'box' },
       { color: 'var(--accent-danger)', label: '兩翼共見處被刪除的 z', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '最短雙值 AIC（3 格 6 節點）',
+      pattern: '(z=x)翼1 - (x=y)樞紐 - (y=z)翼2',
+      summary: 'XY-Wing 就是只用 3 個雙值格串起來的最短開放式 AIC Type 1：三個格內雙值強鏈用兩條弱鏈連接，首尾都是 z，故共見處必殺 z！',
+    },
   },
   {
     id: 'xyz-wing',
@@ -641,6 +658,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '弱鏈連接線', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '共見處被刪除的另一數', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '最迷你的「混搭型」標準 AIC',
+      pattern: '(b=a)C1 - (a)S1 = (a)S2 - (a=b)C2',
+      summary: 'W-Wing 已經具備通用 AIC 的精髓：兩端用「雙值格強鏈」，中間用「區域共軛強鏈」，兩者透過弱鏈自由混搭串連！',
+    },
   },
 
   // === 6. 唯一性技巧 ===
@@ -769,6 +791,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '地基弱鏈（虛線）與兩座樓頂', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '兩樓頂共見處刪除的候選數', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '4 節點單數 AIC（強－弱－強）',
+      pattern: '(d)頂1 = (d)基1 - (d)基2 = (d)頂2',
+      summary: '摩天樓是最容易肉眼辨識的 4 節點 X-Chain / AIC：兩根平行的區域強鏈以地基弱鏈相連，讓兩座樓頂必有一真。',
+    },
   },
   {
     id: 'two-string-kite',
@@ -800,6 +827,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '宮內弱鏈（虛線）與兩尾端', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '兩尾端共見處刪除的候選數', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '4 節點單數 AIC（行＋宮＋列）',
+      pattern: '(d)行尾 = (d)行橋 - (d)列橋 = (d)列尾',
+      summary: '與摩天樓同屬 4 節點最短同數 AIC，只是把平行地基弱鏈換成「同宮弱鏈」，用十字交叉橋接兩條風箏線。',
+    },
   },
   {
     id: 'simple-coloring',
@@ -833,6 +865,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: 'B 色節點（琥珀）', style: 'circle' },
       { color: 'var(--accent-danger)', label: '矛盾色或異色陷阱刪除格', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '全強鏈構成的單數 AIC 網',
+      pattern: '(d)A = (d)B = (d)A = (d)B',
+      summary: '簡易著色的每條連線其實都同時是「強鏈」也是「弱鏈」（強可代弱！），因此任取一紅一藍兩格之間都是一條合法的同數 AIC。',
+    },
   },
   {
     id: 'x-chain',
@@ -864,6 +901,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '弱鏈（虛線）與首尾端點', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '首尾共見處刪除的候選數', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '純單數版標準 AIC（Turbot Fish 家族）',
+      pattern: '(d)A = (d)B - (d)C = (d)D - … = (d)Z',
+      summary: 'X-Chain 就是「全線只追蹤單一數字」的 AIC Type 1。把 X-Chain 的區域強鏈與雙值格內的異數強鏈混搭，就是 #27 通用 AIC！',
+    },
   },
   {
     id: 'xy-chain',
@@ -895,10 +937,127 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '傳遞骨牌鏈（弱鏈）', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '首尾共見處刪除的 z', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '純雙值格版標準 AIC（XY-Wing 延伸版）',
+      pattern: '(z=a)1 - (a=b)2 - (b=c)3 - … - (k=z)n',
+      summary: 'XY-Chain 裡的每個雙值格都自帶一條「格內強鏈」。與單數鏈 #25 各走一邊，下一步 #27 AIC 正式將兩者合體！',
+    },
+  },
+  {
+    id: 'aic',
+    number: '27',
+    categoryId: 'chains',
+    nameZh: '交替推理鏈',
+    nameEn: 'AIC (Type 1 & Type 2)',
+    difficulty: 5,
+    tagline: '高階數獨的統一場論：自由混搭「格內雙值強鏈」與「區域共軛強鏈」，首尾必有一真！',
+    howToUse: [
+      'AIC（Alternating Inference Chain，交替推理鏈）把前面學過的 XY-Wing、W-Wing、摩天樓、雙線風箏、X-Chain 與 XY-Chain 全部收束為同一條心法：以「強鏈（=）」開頭、嚴格「強－弱－強－弱－強」交替推進、最後以「強鏈（=）」收尾。',
+      '強鏈有兩種來源：① 同一區域（行／列／宮）某數字只剩 2 格；② 雙值格內只剩 2 個候選數。此外別忘了「強可代弱」鐵律——原本是強鏈的關係，在需要弱鏈的位置照樣合法使用！',
+      '• Type 1（首尾同數）：鏈頭與鏈尾指向同一個數字 d（位於不同格）。因為兩端必有一端為 d，同時看見兩端的外部格即可刪除 d。',
+      '• Type 2（首尾異數互見）：鏈頭是 (a)格1、鏈尾是 (b)格2，且兩格互見（甚至就是同一格！）。若格1 為 a 則格2 不能是 a；若格2 為 b 則格1 不能是 b → 直接刪除端點彼此衝突的候選數（若同格則刪其餘雜質數）。',
+    ],
+    pitfalls: [
+      '鏈頭與鏈尾都必須是「強鏈」（實線），只要其中一端用弱鏈起頭或收尾，就無法保證「首尾必有一真」。',
+      '同一個格子的「不同候選數」可以同時出現在一條 AIC 裡（例如從 (3)r9c6 弱連到 (6)r9c6），只要別重複走回完全相同的 (格, 數字) 節點即可。',
+    ],
+    howToSpot: [
+      '同時打開「雙值格」與「單一數字強鏈」兩張濾鏡：嘗試從某個強鏈端點出發，遇到雙值格就切換數字、遇到同數區域強鏈就跨格跳躍，尋找首尾同數共見或異數互見的短鏈！',
+    ],
+    steps: [
+      '鎖定一條強鏈起點（雙值格內兩數，或區域內唯二格）作為鏈頭，假設它為假。',
+      '沿著「強（=）→ 弱（-）→ 強（=）…」嚴格交替延伸（可自由混搭格內與區域強鏈）。',
+      '於奇數條邊（偶數節點）以強鏈收尾，檢查 Type 1（首尾同數刪共見）或 Type 2（首尾異數互見反刪端點）。',
+      '對照中文推演與下方彩色 Eureka 鏈式記法，確認刪減無誤後套用。',
+    ],
+    legend: [
+      { color: 'var(--accent-primary)', label: '強鏈（實線 =）／A 節點與首尾端點', style: 'solid' },
+      { color: 'var(--accent-amber)', label: '弱鏈（虛線 -）／B 節點', style: 'dashed' },
+      { color: 'var(--accent-danger)', label: 'Type 1 共見格或 Type 2 端點刪除', style: 'circle' },
+    ],
+    aicPerspective: {
+      roleBadge: '高階數獨核心心法（統一場論）',
+      pattern: '(a)1 = (a)2 - (a=b)3 - (b)4 = (b)5',
+      summary: '這就是串連 #16～#26 所有鏈翼招式的母體公式！掌握「雙值強鏈＋區域強鏈混搭」與 Eureka 記法後，往後的連續環、群組 AIC 與 ALS 都會自然貫通。',
+    },
+  },
+  {
+    id: 'aic-loop',
+    number: '28',
+    categoryId: 'chains',
+    nameZh: 'AIC 連續環',
+    nameEn: 'AIC Continuous Loop',
+    difficulty: 5,
+    tagline: '首尾以弱鏈閉合形成封閉環！環上所有弱鏈同步升格為強鏈，一擊掃蕩多處候選數！',
+    howToUse: [
+      '當一條標準開放式 AIC（起訖皆為強鏈）的鏈尾剛好能用一條「弱鏈」接回鏈頭，整條鏈就閉合成「AIC 連續環（Continuous Loop / Nice Loop）」，記法寫成 -(…)-。',
+      '閉合環帶來驚人的威力：整圈只會有兩種互補真相（「所有偶數節點為真」或「所有奇數節點為真」），因此環上的**每一條弱鏈都強制升格成強鏈**！',
+      '雙重殺傷法則：① 環上每一條「同數跨格弱鏈」所共見的所有外部格，都可刪除該數字；② 環上每一條「同格異數弱鏈」所在的格子，其餘非鏈上的候選數全數刪除！',
+    ],
+    pitfalls: [
+      '閉合處一定要是合法的弱鏈（同格異數，或同行／列／宮同數），且整條環依然嚴格維持強弱交替（總節點數必須為偶數）。',
+      '同一個連續環可能一次觸發 5～10 個刪除點，逐條檢查「每一個弱鏈段」才不會漏掉戰果！',
+    ],
+    howToSpot: [
+      '畫出開放式 AIC 後，永遠多問一句：「鏈尾和鏈頭是不是剛好同格或同數互見？」只要接得起來，這條鏈瞬間從狙擊槍升級成散彈槍！',
+    ],
+    steps: [
+      '尋找一條強弱嚴格交替、含偶數個節點的鏈路徑，確認最後一節能以弱鏈接回起點。',
+      '驗證閉合環在「正向」與「反向」兩種狀態下皆滿足強弱交替且無矛盾。',
+      '逐一巡檢環上的每一條弱鏈：同數跨格弱鏈刪共見處該數；同格異數弱鏈刪格內其餘數。',
+      '批次確認並套用全部合法刪減，常直接引爆大量唯餘與連鎖解！',
+    ],
+    legend: [
+      { color: 'var(--accent-primary)', label: '強鏈（實線 =）／A 色環上節點', style: 'solid' },
+      { color: 'var(--accent-amber)', label: '升格弱鏈（虛線 -）／B 色環上節點', style: 'dashed' },
+      { color: 'var(--accent-danger)', label: '沿各弱鏈批次刪除之候選數', style: 'circle' },
+    ],
+    aicPerspective: {
+      roleBadge: '封閉式進階 AIC（一擊多殺）',
+      pattern: '-(a)1 = (a)2 - (a=b)3 - (b=a)4-',
+      summary: '普通 X-Wing 是最迷你的 4 節點同數連續環；這裡則是混搭格內雙值強鏈與區域強鏈的大師版，讓環上每一條弱鏈都成為強鏈！',
+    },
+  },
+  {
+    id: 'grouped-aic',
+    number: '29',
+    categoryId: 'chains',
+    nameZh: '群組交替推理鏈',
+    nameEn: 'Grouped AIC',
+    difficulty: 5,
+    tagline: '把同宮同線的 2～3 格打包成「群組節點」，強鏈與弱鏈的聯結能力瞬間倍增！',
+    howToUse: [
+      '當某個宮裡的某數字出現 3 格以上，看起來似乎「沒有區域強鏈」可用時，只要其中 2 格（或 3 格）剛好排在同一條橫行或直列上，就可以把它們**打包成一個「群組節點」**（例如 r1c78，視為一個整體開關）！',
+      '群組節點只要「至少有一格是該數字」就算整體為真；只要「全部都不是」就算整體為假。只要群組內每一格都同時看得到對面節點的所有格（例如全在同一行、列或宮），群組之間的強鏈與弱鏈就完全合法！',
+      '如此一來，原先斷掉的鏈路立刻重新接通，能以極短的鏈長解開極難題目。',
+    ],
+    pitfalls: [
+      '群組節點必須滿足「同時位於同一個九宮格，且排在同一條行或列上」（確保所有成員格共用相同宮視線與線視線）。',
+      'Type 1 刪除目標必須同時看得到首尾「每一個格位」（含群組裡的全部 2～3 格），少看一格都不能刪！',
+    ],
+    howToSpot: [
+      '當單一數字在某個區域裡出現 3～4 次卻全部擠成「1 格＋同宮 2 格」或「同宮 2 格＋同宮 2 格」時，立刻在腦海裡畫一個虛線膠囊把那 2 格框成一個群組強鏈端點！',
+    ],
+    steps: [
+      '在各宮內尋找「同宮且同行／同列」含有相同候選數 D 的 2～3 格，標記為群組節點（虛線膠囊框）。',
+      '確認區域內剩餘的 D 剛好全落在另一節點上，建立「群組強鏈（=）」。',
+      '以「強（=）→ 弱（-）→ 強（=）」交替推進，確認群組弱鏈的兩側格位全數兩兩互見。',
+      '套用 Type 1（首尾全部格位共見處刪同數）或 Type 2（單格端點見群組全部格刪異數）。',
+    ],
+    legend: [
+      { color: 'var(--accent-primary)', label: '強鏈（=）與 A 群組膠囊框', style: 'solid' },
+      { color: 'var(--accent-amber)', label: '弱鏈（-）與 B 群組膠囊框', style: 'dashed' },
+      { color: 'var(--accent-danger)', label: '首尾共見處或端點刪除候選數', style: 'circle' },
+    ],
+    aicPerspective: {
+      roleBadge: '廣義群組版 AIC（突破單格限制）',
+      pattern: '(a)1 = (a-b)2 - (b)34 = (b)5',
+      summary: '將 AIC 裡的「單格點」升級成「同宮同線小區塊（2～3 格）」，是從標準 AIC 通往 #30 ALS 集合鏈的關鍵橋樑！',
+    },
   },
   {
     id: 'als-xz',
-    number: '27',
+    number: '30',
     categoryId: 'chains',
     nameZh: '近鎖定集合',
     nameEn: 'ALS-XZ (Almost Locked Sets)',
@@ -927,6 +1086,11 @@ export const TECHNIQUE_DOCS: TechniqueDoc[] = [
       { color: 'var(--accent-amber)', label: '近鎖定集合 B 與 RCC (X) 橋接', style: 'dashed' },
       { color: 'var(--accent-danger)', label: '外部共見處刪除的 Z', style: 'circle' },
     ],
+    aicPerspective: {
+      roleBadge: '集合級廣義 AIC（最強終局兵器）',
+      pattern: '(Z)ALS_A = (X)ALS_A - (X)ALS_B = (Z)ALS_B',
+      summary: '把每個 ALS 集合視為「Z 與 X 之間至少一真」的超級強鏈節點，中間再用受限共同數 X 當弱鏈相接——本質上正是一條集合層級的短 AIC！',
+    },
   },
 ];
 

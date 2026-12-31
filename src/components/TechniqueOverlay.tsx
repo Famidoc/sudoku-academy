@@ -16,6 +16,17 @@ function candCenter(cell: number, digit: number): [number, number] {
   return [c * 100 + 18 + dc * 32, r * 100 + 18 + dr * 32];
 }
 
+function groupCenter(cells: number[], digit: number): [number, number] {
+  let sx = 0;
+  let sy = 0;
+  for (const c of cells) {
+    const [x, y] = candCenter(c, digit);
+    sx += x;
+    sy += y;
+  }
+  return [sx / cells.length, sy / cells.length];
+}
+
 function getVisibleRegions(step: SolveStep, phaseLevel: 1 | 2 | 3 | 4): FocusRegion[] {
   if (phaseLevel >= 2) return step.focusRegions;
   const primaryOnly = step.focusRegions.filter((r) => r.role === 'base' || r.role === 'primary');
@@ -45,7 +56,17 @@ function getVisibleFocusCells(step: SolveStep, phaseLevel: 1 | 2 | 3 | 4): Focus
       return step.focusCells.filter((fc) => fc.role === 'colorA' || fc.role === 'colorB');
     case 'x-chain':
     case 'xy-chain':
+    case 'aic':
+    case 'aic-loop':
       return step.focusCells.length > 0 ? [step.focusCells[0]] : [];
+    case 'grouped-aic': {
+      if (step.groupedNodes && step.groupedNodes.length > 0) {
+        const g0 = new Set(step.groupedNodes[0].cells);
+        const matching = step.focusCells.filter((fc) => g0.has(fc.cell));
+        if (matching.length > 0) return matching;
+      }
+      return step.focusCells.length > 0 ? [step.focusCells[0]] : [];
+    }
     case 'x-wing':
     case 'swordfish':
     case 'jellyfish':
@@ -78,6 +99,12 @@ export function TechniqueOverlay({ step, phaseLevel }: OverlayProps) {
   const visibleRegions = getVisibleRegions(step, phaseLevel);
   const visibleCells = getVisibleFocusCells(step, phaseLevel);
   const visibleLinks = getVisibleLinks(step, phaseLevel);
+  const visibleGroupedNodes =
+    phaseLevel >= 2
+      ? step.groupedNodes ?? []
+      : step.techniqueId === 'grouped-aic' && step.groupedNodes && step.groupedNodes.length > 0
+        ? [step.groupedNodes[0]]
+        : [];
   const showElims = phaseLevel >= 3;
   const showPlacements = phaseLevel >= 3;
 
@@ -251,23 +278,60 @@ export function TechniqueOverlay({ step, phaseLevel }: OverlayProps) {
         );
       })}
 
+      {/* 2b. Grouped AIC Node Capsules */}
+      {visibleGroupedNodes.map((gn, idx) => {
+        const pts = gn.cells.map((c) => candCenter(c, gn.digit));
+        const xs = pts.map((p) => p[0]);
+        const ys = pts.map((p) => p[1]);
+        const pad = 16;
+        const x = Math.min(...xs) - pad;
+        const y = Math.min(...ys) - pad;
+        const w = Math.max(...xs) - Math.min(...xs) + pad * 2;
+        const h = Math.max(...ys) - Math.min(...ys) + pad * 2;
+        const stroke = gn.role === 'colorB' ? 'var(--accent-amber)' : 'var(--accent-primary)';
+        return (
+          <g key={`gn-${idx}`} className={phaseLevel === 1 ? 'svg-pulse' : undefined}>
+            <rect
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              rx={14}
+              fill={stroke}
+              fillOpacity={0.14}
+              stroke={stroke}
+              strokeWidth={3.5}
+              strokeDasharray="7 5"
+            />
+          </g>
+        );
+      })}
+
       {/* 3. Strong / Weak / ALS Links */}
       {visibleLinks.map((lk, idx) => {
         const [x1, y1] =
           lk.type === 'als'
             ? cellCenter(lk.fromCell)
-            : candCenter(lk.fromCell, lk.fromDigit);
+            : lk.fromCells && lk.fromCells.length > 1
+              ? groupCenter(lk.fromCells, lk.fromDigit)
+              : candCenter(lk.fromCell, lk.fromDigit);
         const [x2, y2] =
           lk.type === 'als'
             ? cellCenter(lk.toCell)
-            : candCenter(lk.toCell, lk.toDigit);
+            : lk.toCells && lk.toCells.length > 1
+              ? groupCenter(lk.toCells, lk.toDigit)
+              : candCenter(lk.toCell, lk.toDigit);
 
+        const sameCell =
+          (!lk.fromCells || lk.fromCells.length <= 1) &&
+          (!lk.toCells || lk.toCells.length <= 1) &&
+          lk.fromCell === lk.toCell;
         const dx = x2 - x1;
         const dy = y2 - y1;
         const dist = Math.hypot(dx, dy);
         const mx = (x1 + x2) / 2;
         const my = (y1 + y2) / 2;
-        const curveOffset = lk.type === 'als' ? 0 : dist > 220 ? 18 : 0;
+        const curveOffset = lk.type === 'als' || sameCell ? 0 : dist > 220 ? 18 : 0;
         const nx = dist > 0 ? (-dy / dist) * curveOffset : 0;
         const ny = dist > 0 ? (dx / dist) * curveOffset : 0;
         const dPath = `M ${x1} ${y1} Q ${mx + nx} ${my + ny} ${x2} ${y2}`;
@@ -281,7 +345,7 @@ export function TechniqueOverlay({ step, phaseLevel }: OverlayProps) {
             d={dPath}
             fill="none"
             stroke={stroke}
-            strokeWidth={isStrong ? 5 : isAls ? 4 : 3.5}
+            strokeWidth={sameCell ? 4.5 : isStrong ? 5 : isAls ? 4 : 3.5}
             strokeOpacity={isAls ? 0.65 : 0.88}
             strokeDasharray={isStrong ? undefined : isAls ? '10 6' : '8 6'}
             strokeLinecap="round"

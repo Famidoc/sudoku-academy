@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, Search } from 'lucide-react';
 import { TECHNIQUE_CATEGORIES, TECHNIQUE_DOCS } from '../data/techniques';
 import type { TechniqueCategoryId, TechniqueId } from '../engine/types';
 
 interface SidebarProps {
   activeId: TechniqueId;
   onSelect: (id: TechniqueId) => void;
+  onOpenAicGuide: () => void;
   mastered: Set<TechniqueId>;
   puzzleCounts: Record<TechniqueId, number>;
   open: boolean;
@@ -15,6 +16,7 @@ interface SidebarProps {
 export function Sidebar({
   activeId,
   onSelect,
+  onOpenAicGuide,
   mastered,
   puzzleCounts,
   open,
@@ -107,6 +109,20 @@ export function Sidebar({
                 </button>
                 {!isClosed && (
                   <div className="cat-items">
+                    {cat.id === 'chains' && (
+                      <button
+                        type="button"
+                        className="nav-guide-btn"
+                        onClick={() => {
+                          onOpenAicGuide();
+                          onCloseMobile();
+                        }}
+                      >
+                        <MapIcon size={14} aria-hidden="true" />
+                        <span className="nav-name">強弱鏈與 AIC 統一地圖</span>
+                        <span className="nav-guide-badge">心法</span>
+                      </button>
+                    )}
                     {list.map((doc) => {
                       const active = doc.id === activeId;
                       const isDone = mastered.has(doc.id);

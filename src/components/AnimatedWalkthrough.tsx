@@ -22,6 +22,7 @@ import {
   type VerifiedExampleData,
 } from '../engine/types';
 import { SudokuBoard } from './SudokuBoard';
+import { EurekaBar } from './EurekaBar';
 
 interface DisplayPhase {
   title: string;
@@ -35,6 +36,7 @@ interface AnimatedWalkthroughProps {
   title: string;
   notes?: string;
   onSelectTechnique?: (id: TechniqueId) => void;
+  onOpenAicGuide?: (section?: 'overview' | 'eureka') => void;
 }
 
 export function AnimatedWalkthrough({
@@ -43,6 +45,7 @@ export function AnimatedWalkthrough({
   title,
   notes,
   onSelectTechnique,
+  onOpenAicGuide,
 }: AnimatedWalkthroughProps) {
   const [milestoneIdx, setMilestoneIdx] = useState(0);
   const [altOpen, setAltOpen] = useState(false);
@@ -308,6 +311,12 @@ export function AnimatedWalkthrough({
               {phaseIdx}. {current.title}
             </h3>
             <p className="phase-desc">{current.description}</p>
+            {phaseIdx >= 2 && step.eureka && (
+              <EurekaBar
+                eureka={step.eureka}
+                onOpenGuide={() => onOpenAicGuide?.('eureka')}
+              />
+            )}
           </div>
 
           {/* 播放控制 */}

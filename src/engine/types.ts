@@ -41,6 +41,9 @@ export const TECHNIQUE_IDS = [
   'simple-coloring',
   'x-chain',
   'xy-chain',
+  'aic',
+  'aic-loop',
+  'grouped-aic',
   'als-xz',
 ] as const;
 
@@ -77,6 +80,9 @@ export const TECHNIQUE_SHORT_NAMES: Record<TechniqueId, string> = {
   'simple-coloring': '簡易著色 (Simple Coloring)',
   'x-chain': '單數鏈 (X-Chain)',
   'xy-chain': '雙值鏈 (XY-Chain)',
+  aic: '交替推理鏈 (AIC Type 1 & 2)',
+  'aic-loop': 'AIC 連續環 (AIC Continuous Loop)',
+  'grouped-aic': '群組交替推理鏈 (Grouped AIC)',
   'als-xz': '近鎖定集合 (ALS-XZ)',
 };
 
@@ -109,12 +115,20 @@ export interface FocusCell {
   digits?: number[];
 }
 
+export interface GroupedNodeOverlay {
+  cells: number[]; // 2..3 cells in same box & same row/col
+  digit: number;
+  role: 'colorA' | 'colorB' | 'wing';
+}
+
 export interface ChainLink {
   fromCell: number;
   fromDigit: number;
   toCell: number;
   toDigit: number;
   type: 'strong' | 'weak' | 'als';
+  fromCells?: number[];
+  toCells?: number[];
 }
 
 export interface StepPhase {
@@ -133,6 +147,8 @@ export interface SolveStep {
   focusRegions: FocusRegion[];
   focusCells: FocusCell[];
   links: ChainLink[];
+  groupedNodes?: GroupedNodeOverlay[];
+  eureka?: string;
   phases: StepPhase[];
 }
 

@@ -5,11 +5,14 @@ import {
   createState,
   findAlternativeSteps,
   formatCell,
+  formatEurekaCells,
+  formatEurekaChain,
   parsePuzzle81,
   solveUnique,
   verifyForTechnique,
   TECHNIQUE_IDS,
 } from '../index';
+import { BUILT_IN_PUZZLES } from '../../data/verifiedPuzzles';
 
 describe('Sudoku Core Engine', () => {
   it('parses valid 81-char puzzles and rejects invalid input', () => {
@@ -55,10 +58,70 @@ describe('Sudoku Core Engine', () => {
     expect(v.reason).toBe('solvable-without-target');
   });
 
-  it('exposes all 27 ordered techniques', () => {
-    expect(TECHNIQUE_IDS.length).toBe(27);
+  it('exposes all 30 ordered techniques', () => {
+    expect(TECHNIQUE_IDS.length).toBe(30);
     const state = createState(new Array<number>(81).fill(0));
     expect(state.candidates[0]).toBe(0x1ff);
+  });
+
+  it('formats Eureka notation cleanly for single cells, groups, loops, and elims', () => {
+    expect(formatEurekaCells([1])).toBe('r1c2');
+    expect(formatEurekaCells([6, 7])).toBe('r1c78');
+    expect(formatEurekaCells([6, 15, 24])).toBe('r123c7');
+
+    const chain = formatEurekaChain(
+      [
+        { cells: [1], digit: 3 },
+        { cells: [1], digit: 7 },
+        { cells: [6, 7], digit: 7 },
+        { cells: [42], digit: 7 },
+        { cells: [42], digit: 3 },
+      ],
+      ['strong', 'weak', 'strong', 'weak'],
+      [{ cell: 37, digit: 3 }]
+    );
+    expect(chain).toBe('(3=7)r1c2 - (7)r1c78 = (7-3)r5c7 => r5c2<>3');
+
+    const loop = formatEurekaChain(
+      [
+        { cells: [0], digit: 1 },
+        { cells: [1], digit: 1 },
+        { cells: [10], digit: 1 },
+        { cells: [9], digit: 1 },
+      ],
+      ['strong', 'weak', 'strong'],
+      [
+        { cell: 2, digit: 1 },
+        { cell: 11, digit: 1 },
+      ],
+      { isLoop: true }
+    );
+    expect(loop).toBe('-(1)r1c1 = (1)r1c2 - (1)r2c2 = (1)r2c1- => r1c3,r2c3<>1');
+  });
+
+  it('verifies master-tier AIC Type 1, Type 2, Continuous Loop, Grouped AIC, and ALS-XZ', () => {
+    const aicPuzzles = BUILT_IN_PUZZLES['aic'];
+    expect(aicPuzzles.length).toBeGreaterThanOrEqual(2);
+    const aic1 = verifyForTechnique(aicPuzzles[0].puzzle81, 'aic');
+    const aic2 = verifyForTechnique(aicPuzzles[1].puzzle81, 'aic');
+    expect(aic1.ok && aic1.data?.triggerStep.summary.includes('Type 1')).toBe(true);
+    expect(aic2.ok && aic2.data?.triggerStep.summary.includes('Type 2')).toBe(true);
+    expect(aic1.data?.triggerStep.eureka).toContain('=>');
+    expect(aic2.data?.triggerStep.eureka).toContain('=>');
+
+    const loopRes = verifyForTechnique(BUILT_IN_PUZZLES['aic-loop'][0].puzzle81, 'aic-loop');
+    expect(loopRes.ok).toBe(true);
+    expect(loopRes.data?.triggerStep.eureka?.startsWith('-')).toBe(true);
+    expect(loopRes.data?.triggerStep.eureka).toContain('- =>');
+    expect(loopRes.data?.triggerStep.eliminations.length).toBeGreaterThanOrEqual(2);
+
+    const grpRes = verifyForTechnique(BUILT_IN_PUZZLES['grouped-aic'][0].puzzle81, 'grouped-aic');
+    expect(grpRes.ok).toBe(true);
+    expect(grpRes.data?.triggerStep.groupedNodes?.length).toBeGreaterThanOrEqual(1);
+    expect(grpRes.data?.triggerStep.eureka).toMatch(/r\d+c\d{2,}|r\d{2,}c\d+/);
+
+    const alsRes = verifyForTechnique(BUILT_IN_PUZZLES['als-xz'][0].puzzle81, 'als-xz');
+    expect(alsRes.ok).toBe(true);
   });
 
   it('captures multi-milestone path and alternative breakthroughs for puzzle #0565', () => {

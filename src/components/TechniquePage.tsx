@@ -14,8 +14,10 @@ import {
   HardDrive,
   Link2,
   ListChecks,
+  Map as MapIcon,
   PlayCircle,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { TECHNIQUE_CATEGORIES, TECHNIQUE_DOCS, type TechniqueDoc } from '../data/techniques';
@@ -34,6 +36,7 @@ interface TechniquePageProps {
   mastered: boolean;
   onToggleMastered: (id: TechniqueId) => void;
   onSelectTechnique: (id: TechniqueId) => void;
+  onOpenAicGuide: (section?: 'overview' | 'eureka') => void;
   onOpenAddModal: () => void;
   onDeleteCustom: (item: CustomPuzzleItem) => void;
   onSavePuzzleLink: (
@@ -53,6 +56,7 @@ export function TechniquePage({
   mastered,
   onToggleMastered,
   onSelectTechnique,
+  onOpenAicGuide,
   onOpenAddModal,
   onDeleteCustom,
   onSavePuzzleLink,
@@ -204,6 +208,39 @@ export function TechniquePage({
         </div>
       </section>
 
+      {/* AIC 統一視角小卡（僅在關聯技巧頁面顯示） */}
+      {doc.aicPerspective && (
+        <aside className="aic-perspective-card" aria-label="AIC 統一視角">
+          <div className="aic-perspective-head">
+            <div className="aic-perspective-title-row">
+              <Sparkles size={16} aria-hidden="true" />
+              <span className="aic-perspective-title">AIC 統一視角</span>
+              <span className="aic-perspective-badge">{doc.aicPerspective.roleBadge}</span>
+            </div>
+            <div className="aic-perspective-actions">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onOpenAicGuide('overview')}
+              >
+                <MapIcon size={14} aria-hidden="true" /> 統一地圖
+              </button>
+              {doc.id !== 'aic' && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => onSelectTechnique('aic')}
+                >
+                  前往 #27 AIC 專章
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="aic-perspective-summary">{doc.aicPerspective.summary}</p>
+          <code className="aic-perspective-pattern">{doc.aicPerspective.pattern}</code>
+        </aside>
+      )}
+
       {/* 動態圖解與互動例題工作台 */}
       <section className="workbench-card" aria-label="動態圖解與互動例題工作台">
         <div className="puzzle-bar">
@@ -328,6 +365,7 @@ export function TechniquePage({
                 title={doc.nameZh}
                 notes={activePuzzle?.notes}
                 onSelectTechnique={onSelectTechnique}
+                onOpenAicGuide={onOpenAicGuide}
               />
             </div>
 

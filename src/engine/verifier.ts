@@ -8,6 +8,7 @@ import {
   parsePuzzle81,
 } from './board';
 import { solveUnique } from './solver';
+import { detectAIC, detectAICLoop, detectGroupedAIC } from './techniques/aic';
 import { detectFullHouse, detectHiddenSingle, detectNakedSingle } from './techniques/basic';
 import {
   detectALSXZ,
@@ -80,6 +81,9 @@ export const DETECTORS: Record<TechniqueId, Detector> = {
   'simple-coloring': detectSimpleColoring,
   'x-chain': detectXChain,
   'xy-chain': detectXYChain,
+  aic: detectAIC,
+  'aic-loop': detectAICLoop,
+  'grouped-aic': detectGroupedAIC,
   'als-xz': detectALSXZ,
 };
 
@@ -338,13 +342,18 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
     };
   }
 
-  // General case: exhaust all techniques with rank < targetRank
+  // General case: exhaust all techniques with rank < exhaustLimitRank.
+  // Master-tier tools (#27–#30: aic, aic-loop, grouped-aic, als-xz) share the same stall threshold
+  // (after exhausting #01–#26), because open AIC mathematically subsumes continuous loops and
+  // overlaps with grouped AIC / ALS-XZ on hard boards.
+  const masterBaseRank = TECHNIQUE_RANK['aic'];
+  const exhaustLimitRank = targetRank >= masterBaseRank ? masterBaseRank : targetRank;
   const MAX_STEPS = 400;
   for (let iter = 0; iter < MAX_STEPS; iter++) {
     if (isSolved(state.board)) break;
     let found: SolveStep | null = null;
     for (const id of TECHNIQUE_IDS) {
-      if (TECHNIQUE_RANK[id] >= targetRank) break;
+      if (TECHNIQUE_RANK[id] >= exhaustLimitRank) break;
       const step = DETECTORS[id](state);
       if (step) {
         found = step;
@@ -381,7 +390,11 @@ export function verifyForTechnique(rawPuzzle: string, targetId: TechniqueId): Ve
     // Find which technique actually breaks this stall
     let nextTech: TechniqueId | undefined;
     for (const id of TECHNIQUE_IDS) {
-      if (TECHNIQUE_RANK[id] <= targetRank) continue;
+      if (targetRank >= masterBaseRank) {
+        if (TECHNIQUE_RANK[id] < masterBaseRank || id === targetId) continue;
+      } else {
+        if (TECHNIQUE_RANK[id] <= targetRank) continue;
+      }
       if (DETECTORS[id](cloneState(state))) {
         nextTech = id;
         break;

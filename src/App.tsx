@@ -26,6 +26,7 @@ import { AddPuzzleModal } from './components/AddPuzzleModal';
 import { CloudSyncModal } from './components/CloudSyncModal';
 import { ShareQrModal } from './components/ShareQrModal';
 import { HelpModal } from './components/HelpModal';
+import { AicGuideModal, type AicGuideSection } from './components/AicGuideModal';
 
 function getInitialTechniqueId(): TechniqueId {
   const hash = window.location.hash.replace(/^#/, '') as TechniqueId;
@@ -63,6 +64,14 @@ export function App() {
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [aicGuideState, setAicGuideState] = useState<{ open: boolean; section: AicGuideSection }>({
+    open: false,
+    section: 'overview',
+  });
+
+  const handleOpenAicGuide = useCallback((section: AicGuideSection = 'overview') => {
+    setAicGuideState({ open: true, section });
+  }, []);
 
   const activeDoc = TECHNIQUE_DOC_MAP[activeId] ?? TECHNIQUE_DOCS[0];
 
@@ -300,7 +309,7 @@ export function App() {
             <img src="./icon.svg" alt="" className="brand-mark" />
             <div>
               <h1 className="brand-title">{APP_TITLE}</h1>
-              <p className="brand-sub">7 大分類 · 27 種大師級技巧 · 嚴格邏輯驗證</p>
+              <p className="brand-sub">7 大分類 · 30 種大師級技巧 · 嚴格邏輯驗證</p>
             </div>
           </div>
         </div>
@@ -352,6 +361,7 @@ export function App() {
         <Sidebar
           activeId={activeId}
           onSelect={handleSelectTechnique}
+          onOpenAicGuide={() => handleOpenAicGuide('overview')}
           mastered={mastered}
           puzzleCounts={puzzleCounts}
           open={sidebarOpen}
@@ -368,6 +378,7 @@ export function App() {
             mastered={mastered.has(activeDoc.id)}
             onToggleMastered={handleToggleMastered}
             onSelectTechnique={handleSelectTechnique}
+            onOpenAicGuide={handleOpenAicGuide}
             onOpenAddModal={() => setAddModalOpen(true)}
             onDeleteCustom={handleDeleteCustom}
             onSavePuzzleLink={handleSavePuzzleLink}
@@ -408,6 +419,13 @@ export function App() {
       <ShareQrModal open={qrModalOpen} onClose={() => setQrModalOpen(false)} />
 
       <HelpModal open={helpModalOpen} onClose={() => setHelpModalOpen(false)} />
+
+      <AicGuideModal
+        open={aicGuideState.open}
+        initialSection={aicGuideState.section}
+        onClose={() => setAicGuideState((prev) => ({ ...prev, open: false }))}
+        onSelectTechnique={handleSelectTechnique}
+      />
     </div>
   );
 }
