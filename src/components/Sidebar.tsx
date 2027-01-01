@@ -8,6 +8,7 @@ interface SidebarProps {
   activeId: TechniqueId;
   onSelect: (id: TechniqueId) => void;
   onOpenAicGuide: () => void;
+  onLineGroupClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   mastered: Set<TechniqueId>;
   puzzleCounts: Record<TechniqueId, number>;
   open: boolean;
@@ -18,6 +19,7 @@ export function Sidebar({
   activeId,
   onSelect,
   onOpenAicGuide,
+  onLineGroupClick,
   mastered,
   puzzleCounts,
   open,
@@ -170,6 +172,10 @@ export function Sidebar({
             target="_blank"
             rel="noopener noreferrer"
             className="sidebar-line-btn"
+            onClick={(e) => {
+              onLineGroupClick(e);
+              onCloseMobile();
+            }}
           >
             <MessageCircle size={16} aria-hidden="true" />
             <span>加入 LINE 討論群組</span>

@@ -346,6 +346,19 @@ select {
   color: #ffffff;
 }
 
+.btn-line-solid {
+  background: var(--line-brand);
+  border-color: var(--line-brand);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-line-solid:hover:not(:disabled) {
+  background: var(--line-brand-hover);
+  border-color: var(--line-brand-hover);
+  color: #ffffff;
+}
+
 .btn-sm {
   padding: 0.3rem 0.6rem;
   font-size: 0.8125rem;
@@ -1375,6 +1388,17 @@ dialog::backdrop {
   width: 220px;
   height: 220px;
   display: block;
+}
+
+.line-modal-tip {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--line-brand) 9%, var(--bg-subtle));
+  border: 1px solid color-mix(in srgb, var(--line-brand) 28%, var(--border));
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-main);
 }
 
 /* ===== 頁尾 ===== */

@@ -25,6 +25,7 @@ import { TechniquePage } from './components/TechniquePage';
 import { AddPuzzleModal } from './components/AddPuzzleModal';
 import { CloudSyncModal } from './components/CloudSyncModal';
 import { ShareQrModal } from './components/ShareQrModal';
+import { LineGroupModal, isMobileDevice } from './components/LineGroupModal';
 import { HelpModal } from './components/HelpModal';
 import { AicGuideModal, type AicGuideSection } from './components/AicGuideModal';
 
@@ -64,10 +65,19 @@ export function App() {
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [lineModalOpen, setLineModalOpen] = useState(false);
   const [aicGuideState, setAicGuideState] = useState<{ open: boolean; section: AicGuideSection }>({
     open: false,
     section: 'overview',
   });
+
+  const handleLineGroupClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (!isMobileDevice()) {
+      e.preventDefault();
+      setLineModalOpen(true);
+    }
+  }, []);
 
   const handleOpenAicGuide = useCallback((section: AicGuideSection = 'overview') => {
     setAicGuideState({ open: true, section });
@@ -357,6 +367,7 @@ export function App() {
             className="btn btn-sm btn-line"
             aria-label="加入 LINE 討論群組"
             title="加入 LINE 討論群組"
+            onClick={handleLineGroupClick}
           >
             <MessageCircle size={16} aria-hidden="true" />
             <span className="btn-label-desktop">LINE 群組</span>
@@ -379,6 +390,7 @@ export function App() {
           activeId={activeId}
           onSelect={handleSelectTechnique}
           onOpenAicGuide={() => handleOpenAicGuide('overview')}
+          onLineGroupClick={handleLineGroupClick}
           mastered={mastered}
           puzzleCounts={puzzleCounts}
           open={sidebarOpen}
@@ -414,6 +426,7 @@ export function App() {
             target="_blank"
             rel="noopener noreferrer"
             className="footer-line-link"
+            onClick={handleLineGroupClick}
           >
             <MessageCircle size={14} aria-hidden="true" />
             <span>加入 LINE 討論群組</span>
@@ -445,6 +458,8 @@ export function App() {
       />
 
       <ShareQrModal open={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+
+      <LineGroupModal open={lineModalOpen} onClose={() => setLineModalOpen(false)} />
 
       <HelpModal open={helpModalOpen} onClose={() => setHelpModalOpen(false)} />
 
