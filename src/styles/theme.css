@@ -51,6 +51,11 @@
   --success-soft-light: #e5f3eb;
   --success-soft-dark: #1c3527;
 
+  --line-brand: #00b900;
+  --line-brand-hover: #009c00;
+  --line-ink-light: #008200;
+  --line-ink-dark: #4ade80;
+
   /* 語意 Token（fallback） */
   --bg-page: var(--bg-page-light);
   --bg-surface: var(--bg-surface-light);
@@ -68,6 +73,7 @@
   --accent-amber-soft: var(--amber-soft-light);
   --accent-success: var(--success-light);
   --accent-success-soft: var(--success-soft-light);
+  --line-ink: var(--line-ink-light);
 
   @media (prefers-color-scheme: dark) {
     --bg-page: var(--bg-page-dark);
@@ -86,6 +92,7 @@
     --accent-amber-soft: var(--amber-soft-dark);
     --accent-success: var(--success-dark);
     --accent-success-soft: var(--success-soft-dark);
+    --line-ink: var(--line-ink-dark);
   }
 
   @supports (color: light-dark(white, black)) {
@@ -105,6 +112,7 @@
     --accent-amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
     --accent-success: light-dark(var(--success-light), var(--success-dark));
     --accent-success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+    --line-ink: light-dark(var(--line-ink-light), var(--line-ink-dark));
   }
 
   --font-serif: 'Noto Serif TC', Georgia, 'Times New Roman', serif;
@@ -325,6 +333,19 @@ select {
   border-color: var(--accent-danger);
 }
 
+.btn-line {
+  text-decoration: none;
+  color: var(--line-ink);
+  border-color: color-mix(in srgb, var(--line-brand) 42%, var(--border));
+  background: color-mix(in srgb, var(--line-brand) 9%, var(--bg-surface));
+}
+
+.btn-line:hover {
+  background: var(--line-brand);
+  border-color: var(--line-brand);
+  color: #ffffff;
+}
+
 .btn-sm {
   padding: 0.3rem 0.6rem;
   font-size: 0.8125rem;
@@ -460,6 +481,37 @@ select {
   overflow-y: auto;
   padding: 0.5rem 0.6rem 1.2rem;
   flex: 1;
+}
+
+.sidebar-footer {
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex: none;
+}
+
+.sidebar-line-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.62rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--line-brand);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(0, 185, 0, 0.22);
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.sidebar-line-btn:hover {
+  background: var(--line-brand-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 185, 0, 0.28);
 }
 
 .cat-group {
@@ -1338,6 +1390,33 @@ dialog::backdrop {
 .app-footer a {
   color: var(--accent-primary);
   text-decoration: none;
+}
+
+.footer-links {
+  margin: 0.45rem 0 0.35rem;
+  display: flex;
+  justify-content: center;
+}
+
+.app-footer .footer-line-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.32rem 0.9rem;
+  border-radius: 999px;
+  background: var(--line-brand);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 1px 4px rgba(0, 185, 0, 0.2);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.app-footer .footer-line-link:hover {
+  background: var(--line-brand-hover);
+  transform: translateY(-1px);
 }
 
 .step-nav-footer {

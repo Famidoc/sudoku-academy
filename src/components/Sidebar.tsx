@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, Search } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, MessageCircle, Search } from 'lucide-react';
+import { LINE_GROUP_URL } from '../config/cloud';
 import { TECHNIQUE_CATEGORIES, TECHNIQUE_DOCS } from '../data/techniques';
 import type { TechniqueCategoryId, TechniqueId } from '../engine/types';
 
@@ -162,6 +163,18 @@ export function Sidebar({
             <div className="empty-state">找不到符合「{query}」的技巧</div>
           )}
         </nav>
+
+        <div className="sidebar-footer">
+          <a
+            href={LINE_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sidebar-line-btn"
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            <span>加入 LINE 討論群組</span>
+          </a>
+        </div>
       </aside>
     </>
   );

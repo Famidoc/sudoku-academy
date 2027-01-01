@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cloud, HelpCircle, Menu, Moon, QrCode, Sun } from 'lucide-react';
-import { APP_ATTRIBUTION } from './config/cloud';
+import { Cloud, HelpCircle, Menu, MessageCircle, Moon, QrCode, Sun } from 'lucide-react';
+import { APP_ATTRIBUTION, LINE_GROUP_URL } from './config/cloud';
 import { TECHNIQUE_DOCS, TECHNIQUE_DOC_MAP } from './data/techniques';
 import { BUILT_IN_PUZZLES } from './data/verifiedPuzzles';
 import type { CustomPuzzleItem, TechniqueId } from './engine/types';
@@ -350,6 +350,18 @@ export function App() {
             <span className="btn-label-desktop">QR 分享</span>
           </button>
 
+          <a
+            href={LINE_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm btn-line"
+            aria-label="加入 LINE 討論群組"
+            title="加入 LINE 討論群組"
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            <span className="btn-label-desktop">LINE 群組</span>
+          </a>
+
           <button
             type="button"
             className="icon-btn btn-sm"
@@ -395,6 +407,17 @@ export function App() {
       <footer className="app-footer">
         <div>
           <strong>數獨解題學院</strong> — 每道內建例題與新增題例皆通過唯一解與嚴格必要性邏輯驗證
+        </div>
+        <div className="footer-links">
+          <a
+            href={LINE_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-line-link"
+          >
+            <MessageCircle size={14} aria-hidden="true" />
+            <span>加入 LINE 討論群組</span>
+          </a>
         </div>
         <div style={{ marginTop: '0.2rem' }}>{APP_ATTRIBUTION}</div>
       </footer>
