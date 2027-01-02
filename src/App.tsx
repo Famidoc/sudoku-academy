@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cloud, HelpCircle, Menu, MessageCircle, Moon, QrCode, Sun } from 'lucide-react';
+import { Cloud, HelpCircle, LayoutGrid, Menu, MessageCircle, Moon, QrCode, Sun } from 'lucide-react';
 import { APP_ATTRIBUTION, LINE_GROUP_URL } from './config/cloud';
 import { TECHNIQUE_DOCS, TECHNIQUE_DOC_MAP } from './data/techniques';
 import { BUILT_IN_PUZZLES } from './data/verifiedPuzzles';
@@ -358,6 +358,21 @@ export function App() {
           >
             <QrCode size={16} aria-hidden="true" />
             <span className="btn-label-desktop">QR 分享</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-sm"
+            data-famidoc-apps-hub
+            data-famidoc-app-id="sudoku-academy"
+            onClick={() =>
+              (window as unknown as { openFamidocAppsHub?: (id?: string) => void }).openFamidocAppsHub?.('sudoku-academy')
+            }
+            aria-label="探索更多 App"
+            title="探索更多 Famidoc App（14 款作品）"
+          >
+            <LayoutGrid size={16} aria-hidden="true" />
+            <span className="btn-label-desktop">更多 App</span>
           </button>
 
           <a
